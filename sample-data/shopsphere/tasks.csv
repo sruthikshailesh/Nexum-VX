@@ -1,0 +1,5 @@
+ref_id,title,body,status,owner,date,blocked_by
+TASK-007,Fix cart rounding,"Centralise rounding in the shared cart calculation and cover multi-item totals with tests. Covers ISSUE-007.",in progress,Karthik,2026-03-14,
+TASK-009,Webhook retries and idempotency,"Add retry handling and idempotency to the Stripe webhook endpoint for ISSUE-009. Blocked until signature verification in TASK-010 lands.",blocked,Meera,2026-03-22,TASK-010
+TASK-010,Webhook signature verification,"Verify the Stripe signature header on every webhook request before processing. Blocks TASK-009.",open,Meera,2026-03-22,
+TASK-013,Write API docs,"Document the public storefront API endpoints and the webhook payload shapes used by ISSUE-009.",done,Asha,2026-03-27,

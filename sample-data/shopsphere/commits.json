@@ -1,0 +1,30 @@
+[
+  {
+    "id": "COMMIT-003",
+    "message": "Add lazy loading to product grid",
+    "author": "Ravi",
+    "committed_at": "2026-01-18",
+    "related": ["PR-003"]
+  },
+  {
+    "id": "COMMIT-005",
+    "message": "Remove Elasticsearch client and index jobs",
+    "author": "Asha",
+    "committed_at": "2026-03-14",
+    "related": ["PR-005"]
+  },
+  {
+    "id": "COMMIT-008",
+    "message": "webhook: add handler skeleton",
+    "author": "Meera",
+    "committed_at": "2026-03-21",
+    "related": ["PR-008"]
+  },
+  {
+    "id": "COMMIT-009",
+    "message": "payments: change validation rules",
+    "author": "Meera",
+    "committed_at": "2026-03-21",
+    "related": ["PR-008"]
+  }
+]

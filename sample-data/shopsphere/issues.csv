@@ -1,0 +1,7 @@
+ref_id,title,body,status,owner,date,blocked_by
+ISSUE-001,Lazy load product images,"Category pages load every product image up front. Add native lazy loading and responsive image sizes so off-screen images are deferred. Delivered in PR-003.",closed,Ravi,2026-01-20,
+ISSUE-002,Slow category page,"Category page p95 is above three seconds on mobile. Profiling points at image payload and repeated product queries. Image work landed in ISSUE-001; query caching remains open.",open,Ravi,2026-02-18,
+ISSUE-005,Remove Elasticsearch,"Following MEETING-002, remove Elasticsearch and move product search to Postgres full-text. The Elasticsearch client and index jobs are removed in PR-005. Closed when that code merged.",closed,Asha,2026-03-10,
+ISSUE-007,Cart total rounding bug,"Cart totals occasionally differ by one cent between the cart drawer and checkout because rounding happens twice. The fix belongs in the shared cart calculation. TASK-007 is picking this up.",open,Ravi,2026-03-12,
+ISSUE-009,Stripe webhook handling,"The Stripe webhook endpoint exists but does not handle retries and does not verify signatures. Work in PR-008 is a skeleton and still open. Retry and verification tasks came out of MEETING-003.",open,Meera,2026-03-18,
+ISSUE-011,Update footer links,"The footer linked to two retired help pages and an old status page. Updated links merged in PR-010.",closed,Ravi,2026-03-25,
