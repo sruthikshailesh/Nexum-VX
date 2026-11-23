@@ -202,14 +202,14 @@ export default function FindingDetail() {
           <EvidenceTrail nodes={trail} />
 
           {finding.recommended_action && (
-            <div className="rounded-lg border border-border border-l-2 border-l-accent bg-bg p-3">
-              <p className="text-xs font-medium uppercase text-accent">Recommended action</p>
+            <div className="rounded-lg border border-border border-l-2 border-l-primary bg-bg p-3">
+              <p className="text-xs font-medium uppercase text-primary">Recommended action</p>
               <p className="mt-1 text-sm">{finding.recommended_action}</p>
             </div>
           )}
 
           {Array.isArray(finding.caveats) && finding.caveats.length > 0 && (
-            <div className="rounded-lg border border-border bg-surface-2 p-3 text-xs text-accent">
+            <div className="rounded-lg border border-border bg-surface-2 p-3 text-xs text-text-muted">
               {(finding.caveats as string[]).join(' ')}
             </div>
           )}

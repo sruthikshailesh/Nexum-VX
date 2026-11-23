@@ -436,7 +436,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
                 onClick={() => void runImport('dunk')}
                 disabled={importable.length === 0 || running}
               >
-                <BasketballIcon className="h-4 w-4 text-accent" />
+                <BasketballIcon className="h-4 w-4 text-text-faint" />
                 Dunk it
               </Button>
               {running && runPath === 'dunk' && (

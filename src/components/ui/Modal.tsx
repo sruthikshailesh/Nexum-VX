@@ -10,9 +10,10 @@ const SIZE_CLASSES = {
   sm: 'max-w-sm',
   md: 'max-w-lg',
   lg: 'max-w-2xl',
+  xl: 'max-w-4xl',
 } as const
 
-type ModalSize = keyof typeof SIZE_CLASSES
+export type ModalSize = keyof typeof SIZE_CLASSES
 
 interface ModalProps {
   open: boolean
@@ -54,8 +55,7 @@ export function Modal({
       panel ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)) : []
 
     // Focus the first control (usually the input) and keep Tab inside the dialog.
-    const initial = focusable()[0]
-    initial?.focus()
+    focusable()[0]?.focus()
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -103,12 +103,12 @@ export function Modal({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
       <button
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="absolute inset-0 bg-scrim"
+        className="absolute inset-0 bg-scrim backdrop-blur-[6px]"
       />
       <div
         ref={panelRef}
@@ -116,22 +116,22 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'relative w-full rounded-xl border border-border bg-surface',
+          'relative w-full animate-modal-in rounded-lg border border-border-strong bg-surface-2 shadow-e3',
           SIZE_CLASSES[size],
         )}
       >
         <div className="flex items-start justify-between gap-4 p-5">
           <div className="space-y-1">
-            <h2 id={titleId} className="text-base font-semibold text-text">
+            <h2 id={titleId} className="text-h3 font-semibold text-text">
               {title}
             </h2>
-            {description && <p className="text-sm text-muted">{description}</p>}
+            {description && <p className="text-sm text-text-muted">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            className="rounded-sm p-1.5 text-text-faint transition-colors duration-120 hover:bg-surface-3 hover:text-text"
           >
             <X className="h-4 w-4" />
           </button>

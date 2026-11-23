@@ -1,30 +1,46 @@
 import type { ComponentType, ReactNode } from 'react'
+import { Illustration, type IllustrationName } from '@/components/ui/illustrations'
 import { cn } from '@/lib/utils'
 
 interface EmptyStateProps {
   icon?: ComponentType<{ className?: string }>
+  /** Line-art illustration; takes precedence over the icon tile. */
+  illustration?: IllustrationName
   title: string
   description?: string
   action?: ReactNode
   className?: string
 }
 
-export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({
+  icon: Icon,
+  illustration,
+  title,
+  description,
+  action,
+  className,
+}: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center',
+        'flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center',
         className,
       )}
     >
-      {Icon && (
-        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-2 text-muted">
+      {illustration ? (
+        <div className="text-primary opacity-80">
+          <Illustration name={illustration} />
+        </div>
+      ) : Icon ? (
+        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-2 text-text-faint">
           <Icon className="h-5 w-5" />
         </div>
-      )}
+      ) : null}
       <div className="space-y-1">
         <p className="text-sm font-medium text-text">{title}</p>
-        {description && <p className="mx-auto max-w-sm text-sm text-muted">{description}</p>}
+        {description && (
+          <p className="mx-auto max-w-sm text-sm text-text-muted">{description}</p>
+        )}
       </div>
       {action}
     </div>

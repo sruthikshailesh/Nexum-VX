@@ -21,11 +21,11 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           }}
         />
 
-        <header className="relative z-10 flex items-center justify-center px-6 pt-8 lg:hidden">
+        <header className="relative z-sticky flex items-center justify-center px-6 pt-8 lg:hidden">
           <Logo size="sm" />
         </header>
 
-        <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
+        <main className="relative z-sticky flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
           <div className="w-full max-w-[420px]">{children}</div>
         </main>
       </div>

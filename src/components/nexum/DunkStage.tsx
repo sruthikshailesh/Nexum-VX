@@ -33,7 +33,7 @@ export function DunkStage({
           <div className="relative h-16 w-24 rounded-md border border-border bg-surface-2">
             <div className="absolute inset-x-4 bottom-2 h-8 rounded-sm border border-border" />
           </div>
-          <div className="h-1.5 w-16 rounded-full bg-accent" />
+          <div className="h-1.5 w-16 rounded-full bg-primary" />
           <svg
             viewBox="0 0 64 44"
             className={cn(
@@ -60,7 +60,7 @@ export function DunkStage({
         {fileName && (
           <div
             className={cn(
-              'absolute left-[6%] top-[58%] z-10 w-44 rounded-lg border-2 border-accent bg-primary p-2.5 text-bg shadow-lg',
+              'absolute left-[6%] top-[58%] z-sticky w-44 rounded-lg border-2 border-primary bg-primary p-2.5 text-bg shadow-lg',
               phase === 'flying' && (reducedMotion ? 'animate-dunk-fade' : 'animate-dunk-flight'),
               phase === 'bounce' && 'animate-dunk-bounce',
             )}
@@ -68,7 +68,7 @@ export function DunkStage({
             <svg
               viewBox="0 0 176 72"
               preserveAspectRatio="none"
-              className="pointer-events-none absolute inset-0 h-full w-full text-accent opacity-70"
+              className="pointer-events-none absolute inset-0 h-full w-full text-primary opacity-70"
             >
               <path
                 d="M-20 36 A 90 44 0 0 1 196 36 M-20 36 A 90 44 0 0 0 196 36"
@@ -96,7 +96,7 @@ export function DunkStage({
         )}
 
         {pop && (
-          <div className="absolute right-4 top-40 animate-pop-in rounded-full border border-accent bg-surface px-3 py-1 font-mono text-xs font-semibold text-accent">
+          <div className="absolute right-4 top-40 animate-pop-in rounded-full border border-primary-border bg-surface px-3 py-1 font-mono text-xs font-semibold text-primary">
             {pop}
           </div>
         )}

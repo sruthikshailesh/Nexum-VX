@@ -262,6 +262,7 @@ export default function ProjectDetail() {
     return (
       <EmptyState
         icon={FolderKanban}
+        illustration="projects"
         title="Project not found"
         description="This project does not exist, or it belongs to another workspace."
         action={
@@ -302,7 +303,7 @@ export default function ProjectDetail() {
       <div ref={sentinelRef} aria-hidden className="h-px" />
 
       {compactVisible && (
-        <div className="sticky top-16 z-20 -mx-4 border-y border-border bg-bg/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="sticky top-16 z-sticky -mx-4 border-y border-border bg-bg/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">
               {project.name}

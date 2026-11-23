@@ -140,6 +140,7 @@ export default function Knowledge() {
         />
         <EmptyState
           icon={FolderKanban}
+          illustration="projects"
           title="No project yet"
           description="The knowledge base belongs to a project. Create one, or load the ShopSphere demo to try the uploader with six sample files."
           action={

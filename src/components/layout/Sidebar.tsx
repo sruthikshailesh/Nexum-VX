@@ -1,35 +1,14 @@
-import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import {
-  BookOpen,
-  ChevronDown,
-  ChevronUp,
-  FileOutput,
-  FolderKanban,
-  HelpCircle,
-  LayoutDashboard,
-  MessageSquare,
-  Scale,
-  SearchCheck,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { HelpCircle, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { navItems, secondaryNavItems } from '@/lib/navigation'
 import { StateLegend } from '@/components/nexum/StateLegend'
 import { WorkspaceSwitcher } from '@/components/layout/WorkspaceSwitcher'
+import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
+import { Tooltip } from '@/components/ui/Tooltip'
+import { formatCount } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-// Map nav item to icon (fallback)
-const iconMap: Record<string, LucideIcon> = {
-  Overview: LayoutDashboard,
-  Projects: FolderKanban,
-  'Knowledge Base': BookOpen,
-  Decisions: Scale,
-  'Evidence & Conflicts': SearchCheck,
-  'Handover Reports': FileOutput,
-  'Ask the Project': MessageSquare,
-  Settings: Settings,
-}
 
 interface SidebarProps {
   collapsed: boolean
@@ -40,149 +19,188 @@ interface SidebarProps {
 
 export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }: SidebarProps) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [aboutOpen, setAboutOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const desktopNavRef = useRef<HTMLElement>(null)
+  const [indicatorTop, setIndicatorTop] = useState<number | null>(null)
 
-  const widthClass = collapsed ? 'w-[72px]' : 'w-[256px]'
+  // Slide the gold active marker to whichever item is current.
+  useEffect(() => {
+    const nav = desktopNavRef.current
+    const active = nav?.querySelector<HTMLElement>('a[aria-current="page"]')
 
-  const sidebarContent = (
+    if (!nav || !active) {
+      setIndicatorTop(null)
+      return
+    }
+
+    setIndicatorTop(active.offsetTop + active.offsetHeight / 2)
+  }, [pathname, collapsed])
+
+  const renderLink = (label: string, to: string, isCollapsed: boolean, end = false) => {
+    const item = [...navItems, ...secondaryNavItems].find((entry) => entry.to === to)
+    const Icon = item?.icon ?? HelpCircle
+
+    const link = (
+      <NavLink
+        to={to}
+        end={end}
+        onClick={onCloseMobile}
+        aria-label={label}
+        className={({ isActive }) =>
+          cn(
+            'relative flex h-9 w-full items-center rounded-sm text-sm font-medium transition-colors duration-120',
+            isCollapsed ? 'justify-center' : 'gap-3 px-3',
+            isActive
+              ? 'bg-primary-soft text-primary'
+              : 'text-text-muted hover:bg-surface-2 hover:text-text',
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            <Icon
+              aria-hidden
+              className={cn('h-4 w-4 shrink-0', isActive ? 'text-primary' : 'text-text-faint')}
+            />
+            {!isCollapsed && <span className="truncate">{label}</span>}
+            {!isCollapsed && item?.badge ? (
+              <span className="tabular ml-auto rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">
+                {formatCount(item.badge)}
+              </span>
+            ) : null}
+          </>
+        )}
+      </NavLink>
+    )
+
+    if (!isCollapsed) {
+      return (
+        <div key={to} className="w-full">
+          {link}
+        </div>
+      )
+    }
+
+    return (
+      <Tooltip key={to} content={label} side="right" triggerClassName="w-full">
+        {link}
+      </Tooltip>
+    )
+  }
+
+  const content = (isCollapsed: boolean, showToggle: boolean, withIndicator: boolean) => (
     <div className="flex h-full flex-col">
-      {/* Logo */}
-      <div className="flex h-16 items-center border-b border-border px-4">
+      <div className={cn('flex h-16 items-center border-b border-border', isCollapsed ? 'justify-center px-2' : 'px-4')}>
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="flex min-w-0 items-center gap-2.5"
+          className={cn('flex min-w-0 items-center gap-2.5 rounded-sm', !isCollapsed && 'flex-1')}
           aria-label="NEXUM home"
         >
-          <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent bg-surface-2 font-mono text-sm font-medium text-accent">
+          <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-gold-border bg-surface-2 font-mono text-sm font-medium text-gold">
             N
-            <span className="absolute right-1 top-1 h-1 w-1 rounded-full bg-accent" />
+            <span className="absolute right-1 top-1 h-1 w-1 rounded-full bg-gold" />
           </span>
-          {!collapsed && (
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-xs font-semibold uppercase tracking-[0.32em] text-text">
+          {!isCollapsed && (
+            <span className="flex min-w-0 flex-col text-left">
+              <span className="truncate text-small font-semibold uppercase tracking-[0.24em] text-text">
                 NEXUM
               </span>
-              <span className="truncate text-[9px] uppercase tracking-[0.18em] text-muted">
+              <span className="truncate text-[9px] uppercase tracking-[0.18em] text-text-faint">
                 Project Intelligence
               </span>
             </span>
           )}
         </button>
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          className="ml-auto hidden rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-text lg:inline-flex"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4 rotate-90" />}
-        </button>
       </div>
 
-      {/* Nav */}
-      <nav aria-label="Main navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-        <p className={cn('px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted', collapsed && 'sr-only')}>
-          Workspace
-        </p>
-        {navItems.map((item) => {
-          const Icon = iconMap[item.label] ?? LayoutDashboard
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={onCloseMobile}
-              title={collapsed ? item.label : undefined}
-              aria-label={item.label}
-              className={({ isActive }) =>
-                cn(
-                  'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  collapsed ? 'justify-center' : 'justify-start',
-                  isActive
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted hover:bg-surface-2 hover:text-text',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <span
-                      aria-hidden
-                      className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-accent"
-                    />
-                  )}
-                  <Icon aria-hidden className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                  {!collapsed && item.badge ? (
-                    <span className="ml-auto rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-semibold text-accent">
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </>
-              )}
-            </NavLink>
-          )
-        })}
+      <nav
+        ref={withIndicator ? desktopNavRef : undefined}
+        aria-label="Main navigation"
+        className="relative flex flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-visible p-3"
+      >
+        {withIndicator && indicatorTop !== null && (
+          <span
+            aria-hidden
+            className="absolute left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-gold transition-[top] duration-280 ease-nexum"
+            style={{ top: indicatorTop }}
+          />
+        )}
+
+        <p className={cn('eyebrow px-2 pb-1 pt-1', isCollapsed && 'sr-only')}>Workspace</p>
+        {navItems.map((item) => renderLink(item.label, item.to, isCollapsed, item.to === '/'))}
 
         <div className="flex-1" />
 
-        {/* Context card */}
-        {!collapsed && (
-          <div className="mx-1 mb-3 rounded-xl border border-border bg-surface-2 p-3 text-xs">
+        {!isCollapsed && (
+          <div className="mx-1 mb-3 rounded-md border border-border bg-surface-2 p-3 text-small">
             <p className="font-medium text-text">A little context goes a long way.</p>
-            <p className="mt-1 text-muted">Keep the knowledge. Move the project forward.</p>
+            <p className="mt-1 text-text-muted">Keep the knowledge. Move the project forward.</p>
             <button
               type="button"
               onClick={() => setAboutOpen(true)}
-              className="mt-2 font-medium text-primary transition-colors hover:text-primary-hover"
+              className="mt-2 font-medium text-primary transition-colors duration-120 hover:text-primary-hover"
             >
               About NEXUM
             </button>
           </div>
         )}
 
-        {/* Settings & Help */}
-        <div className="space-y-1">
-          {secondaryNavItems.map((item) => {
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={onCloseMobile}
-                title={collapsed ? item.label : undefined}
-                className={({ isActive }) =>
-                  cn(
-                    'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                    collapsed ? 'justify-center' : 'justify-start',
-                    isActive ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-surface-2 hover:text-text',
-                  )
-                }
+        <div className="space-y-0.5">
+          {secondaryNavItems.map((item) => renderLink(item.label, item.to, isCollapsed))}
+          {isCollapsed ? (
+            <Tooltip content="Help & Documentation" side="right" triggerClassName="w-full">
+              <button
+                type="button"
+                onClick={() => setHelpOpen(true)}
+                aria-label="Help & Documentation"
+                className="flex h-9 w-full items-center justify-center rounded-sm text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
               >
-                <Settings aria-hidden className="h-4 w-4 shrink-0" />
-                {!collapsed && <span>{item.label}</span>}
-              </NavLink>
-            )
-          })}
-          <button
-            type="button"
-            onClick={() => setHelpOpen(true)}
-            title={collapsed ? 'Help & Documentation' : undefined}
-            className={cn(
-              'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-text',
-              collapsed && 'justify-center',
-            )}
-          >
-            <HelpCircle aria-hidden className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Help & Documentation</span>}
-          </button>
+                <HelpCircle aria-hidden className="h-4 w-4 shrink-0 text-text-faint" />
+              </button>
+            </Tooltip>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="flex h-9 w-full items-center gap-3 rounded-sm px-3 text-sm font-medium text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
+            >
+              <HelpCircle aria-hidden className="h-4 w-4 shrink-0 text-text-faint" />
+              <span>Help & Documentation</span>
+            </button>
+          )}
         </div>
       </nav>
 
-      {/* Workspace switcher at bottom-left */}
       <div className="border-t border-border p-2">
-        <WorkspaceSwitcher collapsed={collapsed} />
+        {showToggle &&
+          (isCollapsed ? (
+            <Tooltip content="Expand sidebar" side="right" triggerClassName="w-full">
+              <button
+                type="button"
+                onClick={onToggleCollapsed}
+                aria-label="Expand sidebar"
+                aria-expanded={false}
+                className="mb-1 flex h-9 w-full items-center justify-center rounded-sm text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
+              >
+                <PanelLeftOpen aria-hidden className="h-4 w-4" />
+              </button>
+            </Tooltip>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-label="Collapse sidebar"
+              aria-expanded
+              className="mb-1 flex h-9 w-full items-center gap-3 rounded-sm px-3 text-small font-medium text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
+            >
+              <PanelLeftClose aria-hidden className="h-4 w-4 shrink-0 text-text-faint" />
+              <span>Collapse</span>
+            </button>
+          ))}
+        <WorkspaceSwitcher collapsed={isCollapsed} />
       </div>
     </div>
   )
@@ -192,69 +210,57 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-surface transition-[width] duration-200 lg:flex',
-          widthClass,
+          'fixed inset-y-0 left-0 z-sidebar hidden flex-col border-r border-border bg-surface transition-[width] duration-280 ease-nexum lg:flex',
+          collapsed ? 'w-[72px]' : 'w-[256px]',
         )}
       >
-        {sidebarContent}
+        {content(collapsed, true, true)}
       </aside>
 
-      {/* Mobile drawer */}
+      {/* Mobile overlay drawer (below 1024px) */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-[256px] flex-col border-r border-border bg-surface transition-transform duration-200 lg:hidden',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full',
+          'fixed inset-y-0 left-0 z-drawer flex w-[256px] flex-col border-r border-border bg-surface shadow-e3 transition-transform duration-280 ease-nexum lg:hidden',
+          mobileOpen ? 'translate-x-0' : 'pointer-events-none -translate-x-full',
         )}
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
       >
-        {sidebarContent}
+        {content(false, false, false)}
       </aside>
 
-      {/* About modal */}
-      {aboutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button type="button" aria-label="Close" onClick={() => setAboutOpen(false)} className="absolute inset-0 bg-scrim" />
-          <div role="dialog" aria-modal="true" className="relative w-full max-w-md rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-base font-semibold text-text">About NEXUM</h2>
-            <p className="mt-2 text-sm text-muted">
-              NEXUM is an AI-powered Project Continuity Platform. Evidence states describe how well a
-              claim is supported.
-            </p>
-            <div className="mt-4">
-              <StateLegend />
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setAboutOpen(false)}
-                className="rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-sm text-text"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        title="About NEXUM"
+        description="NEXUM is a Project Continuity Platform. Evidence states describe how well a claim is supported."
+        size="sm"
+        footer={
+          <Button variant="secondary" size="sm" onClick={() => setAboutOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <StateLegend />
+      </Modal>
 
-      {/* Help modal */}
-      {helpOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button type="button" aria-label="Close" onClick={() => setHelpOpen(false)} className="absolute inset-0 bg-scrim" />
-          <div role="dialog" aria-modal="true" className="relative w-full max-w-md rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-base font-semibold text-text">Help & Documentation</h2>
-            <p className="mt-2 text-sm text-muted">Keyboard shortcuts: ⌘K / Ctrl+K opens the command palette.</p>
-            <p className="mt-2 text-sm text-muted">Documentation link placeholder.</p>
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setHelpOpen(false)}
-                className="rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-sm text-text"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        title="Help & Documentation"
+        size="sm"
+        footer={
+          <Button variant="secondary" size="sm" onClick={() => setHelpOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <p className="text-sm text-text-muted">
+          Press <span className="font-mono text-text">⌘K</span> or{' '}
+          <span className="font-mono text-text">Ctrl K</span> to search pages, projects and
+          records. Esc closes any panel.
+        </p>
+      </Modal>
     </>
   )
 }

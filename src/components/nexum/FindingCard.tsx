@@ -89,8 +89,8 @@ export function FindingCard({
         </details>
       )}
 
-      <div className="rounded-lg border border-border border-l-2 border-l-accent bg-bg p-3">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-accent">
+      <div className="rounded-lg border border-border border-l-2 border-l-primary bg-bg p-3">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-primary">
           Recommended action
         </p>
         <p className="mt-1 text-sm text-text">{finding.recommended_action || 'None recorded.'}</p>

@@ -21,7 +21,7 @@ export function RollingLoader({ className, label = 'loading' }: RollingLoaderPro
           {[...WORDS, ...WORDS].map((word, index) => (
             <span
               key={`${word}-${index}`}
-              className="flex h-4 items-center text-accent"
+              className="flex h-4 items-center text-primary"
               aria-hidden
             >
               {word}

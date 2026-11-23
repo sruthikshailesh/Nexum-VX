@@ -415,12 +415,14 @@ export function ReviewQueue({
         merged.length === 0 ? (
           <EmptyState
             icon={SearchCheck}
+            illustration="findings"
             title="No findings yet"
             description="Run analysis to compare your records."
           />
         ) : reviewFilter === 'pending' ? (
           <EmptyState
             icon={SearchCheck}
+            illustration="clean"
             title="Nothing to review"
             description="Every finding has a decision. Revisit them any time."
             action={
@@ -436,6 +438,7 @@ export function ReviewQueue({
         ) : (
           <EmptyState
             icon={SearchCheck}
+            illustration="search"
             title="No findings match these filters"
             description="Clear the filters to see everything analysis found."
             action={
@@ -492,7 +495,7 @@ export function ReviewQueue({
       )}
 
       {selection.size > 0 && (
-        <div className="sticky bottom-4 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-primary-border bg-surface-2 px-4 py-3 shadow-glow-primary">
+        <div className="sticky bottom-4 z-sticky flex flex-wrap items-center gap-3 rounded-xl border border-primary-border bg-surface-2 px-4 py-3 shadow-glow-primary">
           <Badge variant="primary">{selection.size} selected</Badge>
           <span className="text-sm text-text">Review in one pass</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">

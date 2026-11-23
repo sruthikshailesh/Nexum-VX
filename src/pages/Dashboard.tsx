@@ -61,6 +61,7 @@ export default function Dashboard() {
       ) : !activeProject ? (
         <EmptyState
           icon={FolderKanban}
+          illustration="projects"
           title="Create your first project"
           description="Projects hold the records, claims and findings that NEXUM tracks over time. Load the demo to see a populated project."
           action={

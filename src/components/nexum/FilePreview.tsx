@@ -39,7 +39,7 @@ const MARKDOWN_COMPONENTS: Components = {
   ),
   code: ({ className, children }) => (
     <code
-      className={cn('rounded bg-surface-2 px-1 py-0.5 font-mono text-xs text-accent', className)}
+      className={cn('rounded bg-surface-2 px-1 py-0.5 font-mono text-xs text-text-muted', className)}
     >
       {children}
     </code>
@@ -112,7 +112,7 @@ function JsonTree({ label, value, depth }: JsonTreeProps) {
         className={cn(
           value === null && 'text-muted',
           typeof value === 'string' && 'text-text',
-          typeof value === 'number' && 'text-accent',
+          typeof value === 'number' && 'text-text',
           typeof value === 'boolean' && 'text-primary',
         )}
       >

@@ -33,6 +33,7 @@ export default function Outputs() {
       ) : (
         <EmptyState
           icon={FileOutput}
+          illustration="outputs"
           title="No active project"
           description="Open a project first. Outputs are generated from that project's reviewed findings."
           action={

@@ -81,7 +81,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
                     'h-1 flex-1 rounded-full transition-colors',
                     segment <= score
                       ? score === 4 && segment === 4
-                        ? 'bg-accent'
+                        ? 'bg-primary'
                         : 'bg-primary'
                       : 'bg-border',
                   )}

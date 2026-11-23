@@ -310,7 +310,7 @@ export function ProjectHeader({
               <div
                 role="menu"
                 aria-label="Project actions"
-                className="absolute right-0 z-30 mt-1 w-52 overflow-hidden rounded-lg border border-border bg-surface shadow-xl"
+                className="absolute right-0 z-dropdown mt-1 w-52 overflow-hidden rounded-lg border border-border bg-surface shadow-xl"
               >
                 <button
                   type="button"

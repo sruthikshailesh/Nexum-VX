@@ -189,7 +189,7 @@ export function MarkdownDocument({
             ol: ({ children }) => <ol className="list-decimal space-y-1.5 pl-5">{children}</ol>,
             li: ({ children }) => <li className="pl-1"><Linked>{children}</Linked></li>,
             blockquote: ({ children }) => (
-              <blockquote className="border-l-2 border-accent bg-gold-soft/40 px-3 py-2 text-muted italic">
+              <blockquote className="border-l-2 border-primary bg-surface-2 px-3 py-2 text-text-muted italic">
                 <Linked>{children}</Linked>
               </blockquote>
             ),

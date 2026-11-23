@@ -115,6 +115,7 @@ export function FindingsTab({
     return analysisAvailable ? (
       <EmptyState
         icon={SearchCheck}
+        illustration="findings"
         title="Run analysis to compare your records"
         description="NEXUM compares documents, meetings, issues, pull requests and commits to find stale claims and contradictions."
         action={
@@ -126,6 +127,7 @@ export function FindingsTab({
     ) : (
       <EmptyState
         icon={SearchCheck}
+        illustration="findings"
         title="Analysis arrives in the next phase"
         description="Findings appear here once NEXUM can compare your records."
       />

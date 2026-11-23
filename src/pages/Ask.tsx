@@ -11,6 +11,7 @@ export default function Ask() {
       />
       <EmptyState
         icon={MessageSquare}
+        illustration="claims"
         title="Nothing here yet"
         description="Project conversations will appear here."
       />

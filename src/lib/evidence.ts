@@ -5,6 +5,8 @@ export interface EvidenceStateMeta {
   description: string
   /** Theme token that carries this state's colour. */
   colorToken: string
+  /** Text colour, used for the glowing dot. */
+  textClassName: string
   dotClassName: string
   badgeClassName: string
 }
@@ -14,29 +16,37 @@ export const evidenceStates: Record<EvidenceState, EvidenceStateMeta> = {
     label: 'Verified',
     description: 'Supported by consistent evidence',
     colorToken: '--verified',
+    textClassName: 'text-evidence-verified',
     dotClassName: 'bg-evidence-verified',
-    badgeClassName: 'border-evidence-verified bg-surface-2 text-evidence-verified',
+    badgeClassName:
+      'border-evidence-verified-border bg-evidence-verified-soft text-evidence-verified',
   },
   partial: {
     label: 'Partially verified',
     description: 'Some evidence exists. Completion is unconfirmed',
     colorToken: '--partial',
+    textClassName: 'text-evidence-partial',
     dotClassName: 'bg-evidence-partial',
-    badgeClassName: 'border-evidence-partial bg-surface-2 text-evidence-partial',
+    badgeClassName:
+      'border-evidence-partial-border bg-evidence-partial-soft text-evidence-partial',
   },
   conflicting: {
     label: 'Conflicting',
     description: 'Sources disagree, or an older record is outdated',
     colorToken: '--conflicting',
+    textClassName: 'text-evidence-conflicting',
     dotClassName: 'bg-evidence-conflicting',
-    badgeClassName: 'border-evidence-conflicting bg-surface-2 text-evidence-conflicting',
+    badgeClassName:
+      'border-evidence-conflicting-border bg-evidence-conflicting-soft text-evidence-conflicting',
   },
   unknown: {
     label: 'Unknown',
     description: 'No evidence found. Absence is not proof',
     colorToken: '--unknown',
+    textClassName: 'text-evidence-unknown',
     dotClassName: 'bg-evidence-unknown',
-    badgeClassName: 'border-evidence-unknown bg-surface-2 text-evidence-unknown',
+    badgeClassName:
+      'border-evidence-unknown-border bg-evidence-unknown-soft text-evidence-unknown',
   },
 }
 

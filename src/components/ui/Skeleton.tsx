@@ -5,7 +5,10 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn('block animate-pulse rounded-md bg-surface-2', className)}
+      className={cn(
+        'block animate-shimmer-fast rounded-sm bg-[linear-gradient(90deg,var(--surface-2)_25%,var(--surface-3)_50%,var(--surface-2)_75%)] bg-[length:200%_100%]',
+        className,
+      )}
     />
   )
 }

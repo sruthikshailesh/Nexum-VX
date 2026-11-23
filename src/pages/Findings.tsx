@@ -181,12 +181,14 @@ export default function Findings() {
         lastRun ? (
           <EmptyState
             icon={SearchCheck}
+            illustration="clean"
             title="No findings from the latest analysis"
             description={`Analysed ${lastRun.record_count ?? 0} records. No rule matched — open the project's Findings tab to see what the rules check.`}
           />
         ) : (
           <EmptyState
             icon={SearchCheck}
+            illustration="findings"
             title="Run analysis to compare your records"
             description=""
             action={<Button onClick={() => void handleRun()}>Run analysis</Button>}

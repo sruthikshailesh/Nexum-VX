@@ -160,6 +160,7 @@ export default function Projects() {
       ) : projects.length === 0 ? (
         <EmptyState
           icon={FolderKanban}
+          illustration="projects"
           title="No projects yet"
           description="Create a project to start tracking continuity for one area of work."
           action={

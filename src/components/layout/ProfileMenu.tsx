@@ -160,7 +160,7 @@ export function ProfileMenu() {
         {avatarUrl ? (
           <img src={avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
         ) : (
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
             {initial}
           </span>
         )}
@@ -171,14 +171,14 @@ export function ProfileMenu() {
         <div
           ref={menuRef}
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-[280px] rounded-xl border border-border bg-surface-2 p-2 shadow-lg"
+          className="absolute right-0 top-full z-dropdown mt-2 w-[280px] rounded-xl border border-border bg-surface-2 p-2 shadow-lg"
         >
           {/* Header */}
           <div className="flex items-start gap-3 px-2 py-2">
             {avatarUrl ? (
               <img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
             ) : (
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
                 {initial}
               </span>
             )}
@@ -291,7 +291,7 @@ function MenuItem({ icon: Icon, label, badge, badgeGold, onClick }: MenuItemProp
         <span
           className={cn(
             'rounded-full px-2 py-0.5 text-[10px] font-semibold',
-            badgeGold ? 'bg-accent/20 text-accent' : 'bg-surface text-muted',
+            badgeGold ? 'bg-gold-soft text-gold' : 'bg-surface text-text-faint',
           )}
         >
           {badge}

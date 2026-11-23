@@ -71,7 +71,7 @@ export function KnowledgeField({ className }: { className?: string }) {
     }
 
     const primary = readToken('--primary') || 'currentColor'
-    const accent = readToken('--accent') || 'currentColor'
+    const accent = readToken('--primary') || 'currentColor'
     const muted = readToken('--text-muted') || 'currentColor'
 
     let width = 0

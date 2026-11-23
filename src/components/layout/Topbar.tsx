@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { HelpCircle, Menu, Search } from 'lucide-react'
+import { ChevronRight, HelpCircle, Menu, Search } from 'lucide-react'
 import { useProjects } from '@/hooks/useProjects'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { getPageTitle } from '@/lib/navigation'
 import { ProfileMenu } from '@/components/layout/ProfileMenu'
 import { CommandPalette } from '@/components/layout/CommandPalette'
+import { Kbd } from '@/components/ui/Kbd'
+import { Select } from '@/components/ui/Select'
+import { Tooltip } from '@/components/ui/Tooltip'
+import { cn } from '@/lib/utils'
 
 interface TopbarProps {
   onMenuClick: () => void
@@ -16,6 +20,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   const { workspace } = useWorkspace()
   const { projects, activeProject, activeProjectId, setActiveProjectId, loading } = useProjects()
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -28,9 +33,16 @@ export function Topbar({ onMenuClick }: TopbarProps) {
     return () => document.removeEventListener('keydown', handler)
   }, [])
 
+  // The bottom border only appears once content moves under the bar.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const title = getPageTitle(pathname)
 
-  // Build breadcrumb segments
   const breadcrumb: { label: string; to?: string }[] = []
   breadcrumb.push({ label: workspace?.name ?? 'Workspace', to: '/' })
   if (pathname.startsWith('/projects/') && activeProject) {
@@ -42,71 +54,70 @@ export function Topbar({ onMenuClick }: TopbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-bg px-4 sm:px-6">
+      <header
+        className={cn(
+          'sticky top-0 z-sticky flex h-16 shrink-0 items-center gap-3 border-b px-4 backdrop-blur-md transition-colors duration-180 sm:px-6',
+          scrolled ? 'border-border bg-glass' : 'border-transparent bg-glass-soft',
+        )}
+      >
         <button
           type="button"
           onClick={onMenuClick}
           aria-label="Open navigation"
-          className="rounded-lg p-2 text-muted transition-colors hover:bg-surface-2 hover:text-text lg:hidden"
+          className="rounded-sm p-2 text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text lg:hidden"
         >
           <Menu className="h-5 w-5" />
         </button>
 
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-sm sm:flex">
-          {breadcrumb.map((seg, idx) => (
-            <span key={idx} className="flex items-center gap-1.5">
-              {idx > 0 && <span className="text-muted">/</span>}
-              {seg.to ? (
-                <Link to={seg.to} className="truncate text-muted transition-colors hover:text-text">
-                  {seg.label}
+        <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1 text-sm sm:flex">
+          {breadcrumb.map((segment, index) => (
+            <span key={`${segment.label}-${index}`} className="flex min-w-0 items-center gap-1">
+              {index > 0 && (
+                <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-text-faint" />
+              )}
+              {segment.to ? (
+                <Link
+                  to={segment.to}
+                  className="truncate text-text-muted transition-colors duration-120 hover:text-text"
+                >
+                  {segment.label}
                 </Link>
               ) : (
-                <span className="truncate font-medium text-text">{seg.label}</span>
+                <span className="truncate font-medium text-text">{segment.label}</span>
               )}
             </span>
           ))}
         </nav>
 
-        {/* Search */}
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="ml-auto flex h-9 w-full max-w-xs items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 text-sm text-muted transition-colors hover:border-primary sm:max-w-sm"
+          className="ml-auto flex h-9 w-full max-w-xs items-center gap-2 rounded-sm border border-border bg-glass-soft px-3 text-sm text-text-faint shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)] transition-colors duration-120 hover:border-primary-border hover:text-text-muted sm:max-w-sm"
         >
-          <Search className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate text-left">Search anything...</span>
-          <kbd className="hidden rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted sm:inline">
-            ⌘K
-          </kbd>
+          <Search aria-hidden className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate text-left">Search anything…</span>
+          <Kbd>⌘K</Kbd>
         </button>
 
-        {/* Project switcher chip */}
-        <select
+        <Select
           aria-label="Active project"
           value={activeProjectId ?? ''}
-          onChange={(event) => setActiveProjectId(event.target.value)}
+          onChange={(value) => setActiveProjectId(value)}
           disabled={loading || projects.length === 0}
-          className="h-9 max-w-[11rem] truncate rounded-lg border border-border bg-surface-2 px-2 text-sm text-text transition-colors focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {projects.length === 0 ? (
-            <option value="">No projects</option>
-          ) : (
-            projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))
-          )}
-        </select>
+          placeholder={projects.length === 0 ? 'No projects' : 'Choose project'}
+          options={projects.map((project) => ({ value: project.id, label: project.name }))}
+          className="hidden w-44 shrink-0 sm:block"
+        />
 
-        <button
-          type="button"
-          aria-label="Help"
-          className="rounded-lg p-2 text-muted transition-colors hover:bg-surface-2 hover:text-text"
-        >
-          <HelpCircle className="h-5 w-5" />
-        </button>
+        <Tooltip content="Help & Documentation" side="bottom">
+          <button
+            type="button"
+            aria-label="Help"
+            className="rounded-sm p-2 text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
+          >
+            <HelpCircle className="h-5 w-5" />
+          </button>
+        </Tooltip>
 
         <ProfileMenu />
       </header>

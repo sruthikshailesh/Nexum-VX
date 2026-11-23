@@ -100,7 +100,7 @@ export function RecordDrawer({
     : []
 
   return createPortal(
-    <div className="fixed inset-0 z-50">
+    <div className="fixed inset-0 z-drawer">
       <button
         type="button"
         tabIndex={-1}

@@ -299,6 +299,7 @@ export function RecordsTab({
       ) : total === 0 ? (
         filtersActive ? (
           <EmptyState
+            illustration="search"
             title="No records match"
             description="Try a different search, type or source."
             action={
@@ -309,6 +310,7 @@ export function RecordsTab({
           />
         ) : (
           <EmptyState
+            illustration="records"
             title="No records yet"
             description="Add files or load the demo."
             action={
@@ -322,7 +324,7 @@ export function RecordsTab({
         <div className="overflow-hidden rounded-xl border border-border bg-surface">
           <div className="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm" aria-label="Project records">
-              <thead className="sticky top-0 z-10 bg-surface">
+              <thead className="sticky top-0 z-sticky bg-surface">
                 <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted">
                   <th scope="col" className={cn(cellPadding, 'text-left font-medium')}>
                     Ref

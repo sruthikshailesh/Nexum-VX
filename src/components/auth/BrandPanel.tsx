@@ -19,7 +19,7 @@ function WorkflowStrip() {
         <div aria-hidden className="absolute left-2 right-2 top-[5px] h-px bg-border" />
         <div
           aria-hidden
-          className="absolute top-[5px] h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 animate-workflow-pulse rounded-full bg-accent shadow-glow-gold motion-reduce:hidden"
+          className="absolute top-[5px] h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 animate-workflow-pulse rounded-full bg-primary shadow-glow-primary motion-reduce:hidden"
         />
         {brand.workflow.map((label, index) => (
           <div key={label} className="relative flex flex-1 flex-col items-center gap-2">
@@ -137,7 +137,7 @@ export function BrandPanel() {
         className="pointer-events-none absolute -right-16 bottom-40 h-64 w-64 animate-pulse-soft rounded-full bg-gold-soft blur-3xl"
       />
 
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+      <div className="relative z-sticky flex min-h-0 flex-1 flex-col">
         <Logo size="md" className="animate-fade-up" />
 
         <div className="mt-16 max-w-xl xl:mt-24">

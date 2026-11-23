@@ -113,7 +113,7 @@ export default function Settings() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <CardTitle>System check</CardTitle>
-            <Badge variant="accent">Dev</Badge>
+            <Badge variant="neutral">Dev</Badge>
           </div>
           <CardDescription>Development diagnostics for this app shell.</CardDescription>
         </CardHeader>

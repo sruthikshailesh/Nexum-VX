@@ -46,7 +46,12 @@ export function RecordTable({ records, sourceNames, onOpen }: RecordTableProps) 
 
   if (records.length === 0) {
     return (
-      <EmptyState icon={NotebookText} title="No records yet" description="Upload files to begin." />
+      <EmptyState
+        icon={NotebookText}
+        illustration="records"
+        title="No records yet"
+        description="Upload files to begin."
+      />
     )
   }
 
