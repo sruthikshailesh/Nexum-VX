@@ -1,4 +1,5 @@
 import { fail } from '@/lib/api/client'
+import { invalidateCache, PROJECT_CACHE_PREFIX } from '@/lib/api/cache'
 import { requireSupabase } from '@/lib/supabase'
 import type { SourceRow } from '@/types/database'
 
@@ -136,6 +137,8 @@ export async function deleteSource(
   if (sourceError) {
     fail(sourceError)
   }
+
+  invalidateCache(PROJECT_CACHE_PREFIX)
 
   return { deletedRecords: count ?? 0 }
 }

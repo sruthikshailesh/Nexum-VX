@@ -11,10 +11,15 @@ import { WorkspaceProvider } from '@/lib/WorkspaceProvider'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import Ask from '@/pages/Ask'
 import Dashboard from '@/pages/Dashboard'
+import Decisions from '@/pages/Decisions'
+import DocumentDetail from '@/pages/DocumentDetail'
 import Findings from '@/pages/Findings'
+import FindingDetail from '@/pages/FindingDetail'
+import Knowledge from '@/pages/Knowledge'
 import Login from '@/pages/Login'
 import NotFound from '@/pages/NotFound'
 import Outputs from '@/pages/Outputs'
+import Profile from '@/pages/Profile'
 import ProjectDetail from '@/pages/ProjectDetail'
 import Projects from '@/pages/Projects'
 import ResetPassword from '@/pages/ResetPassword'
@@ -38,8 +43,17 @@ function AppRoutes() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/projects" element={<Projects />} />
           <Route path="/projects/:projectId" element={<ProjectDetail />} />
+          <Route path="/projects/:projectId/records" element={<ProjectDetail />} />
+          <Route path="/projects/:projectId/findings" element={<ProjectDetail />} />
+          <Route path="/projects/:projectId/claims" element={<ProjectDetail />} />
+          <Route path="/projects/:projectId/outputs" element={<ProjectDetail />} />
+          <Route path="/projects/:projectId/outputs/:documentId" element={<DocumentDetail />} />
+          <Route path="/knowledge" element={<Knowledge />} />
+          <Route path="/decisions" element={<Decisions />} />
           <Route path="/findings" element={<Findings />} />
+          <Route path="/findings/:id" element={<FindingDetail />} />
           <Route path="/ask" element={<Ask />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/outputs" element={<Outputs />} />
           <Route path="/settings" element={<Settings />} />
         </Route>

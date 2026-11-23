@@ -12,7 +12,7 @@ describe('parseFile', () => {
     const result = await parseFile(new File([sample('prs.json')], 'prs.json'), sample('prs.json'))
 
     expect(result.errors).toEqual([])
-    expect(result.records).toHaveLength(4)
+    expect(result.records).toHaveLength(2)
   })
 
   it('rejects unsupported extensions with a per-file error', async () => {
@@ -34,6 +34,13 @@ describe('parseFile', () => {
     const result = await parseFile(new File(['   \n'], 'empty.csv'))
 
     expect(result.errors[0]).toMatch(/empty/)
+  })
+
+  it('rejects binary content even with an accepted extension', async () => {
+    const result = await parseFile(new File(['ref_id\u0000title\n'], 'records.csv'))
+
+    expect(result.records).toEqual([])
+    expect(result.errors[0]).toMatch(/binary/)
   })
 })
 

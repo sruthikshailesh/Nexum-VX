@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { MailCheck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -18,26 +18,16 @@ export function ForgotPasswordDialog({
   initialEmail = '',
 }: ForgotPasswordDialogProps) {
   const [email, setEmail] = useState(initialEmail)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | undefined>(undefined)
   const [formError, setFormError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (open) {
-      setEmail(initialEmail)
-      setError(null)
-      setFormError(null)
-      setSent(false)
-      setSubmitting(false)
-    }
-  }, [open, initialEmail])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     const emailError = validateEmail(email)
-    setError(emailError ?? null)
+    setError(emailError ?? undefined)
     setFormError(null)
 
     if (emailError) {

@@ -1,46 +1,30 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import {
-  AlertCircle,
-  ArrowLeft,
-  FileOutput,
-  FolderKanban,
-  RotateCcw,
-  SearchCheck,
-} from 'lucide-react'
-import { PageHeading } from '@/components/layout/PageHeading'
-import { OverviewPanel } from '@/components/nexum/OverviewPanel'
-import { RecordTable } from '@/components/nexum/RecordTable'
-import { SourceList } from '@/components/nexum/SourceList'
-import { UploadPanel } from '@/components/nexum/UploadPanel'
-import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
-import { Card, CardContent } from '@/components/ui/Card'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { FolderKanban } from 'lucide-react'
+import { ClaimsTab } from '@/components/project/ClaimsTab'
+import { FindingsTab } from '@/components/project/FindingsTab'
+import { OutputsTab } from '@/components/project/OutputsTab'
+import { OverviewTab } from '@/components/project/OverviewTab'
+import { ProjectHeader } from '@/components/project/ProjectHeader'
+import { ProjectStats } from '@/components/project/ProjectStats'
+import { ProjectTabs } from '@/components/project/ProjectTabs'
+import { projectTabPath, resolveProjectTab, type ProjectTabKey } from '@/lib/projectTabs'
+import { RecordsTab } from '@/components/project/RecordsTab'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Modal } from '@/components/ui/Modal'
-import { Spinner } from '@/components/ui/Spinner'
-import { useProjectOverview } from '@/hooks/useProjectOverview'
-import { useProjectSources } from '@/hooks/useProjectSources'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { useCachedResource } from '@/hooks/useCachedResource'
 import { useProjects } from '@/hooks/useProjects'
 import { useRecordPreview } from '@/hooks/useRecordPreview'
 import { useToast } from '@/hooks/useToast'
+import { useWorkspace } from '@/hooks/useWorkspace'
+import { cacheKeys } from '@/lib/api/cache'
 import { getApiErrorMessage } from '@/lib/api/client'
+import { runAnalysis } from '@/lib/api/analysis'
 import { resetDemo } from '@/lib/api/demo'
-import { getProject } from '@/lib/api/projects'
-import { deleteSource } from '@/lib/api/sources'
+import { getProject, getProjectSummary, type ProjectSummaryData } from '@/lib/api/projects'
 import { DEMO_PROJECT } from '@/lib/demo/shopsphere'
-import { formatDate } from '@/lib/format'
-import { cn } from '@/lib/utils'
-import type { ProjectRow, SourceRow } from '@/types/database'
-
-type TabKey = 'overview' | 'records' | 'findings' | 'outputs'
-
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'records', label: 'Records' },
-  { key: 'findings', label: 'Findings' },
-  { key: 'outputs', label: 'Outputs' },
-]
+import type { ProjectRow, RecordType } from '@/types/database'
 
 interface ProjectSnapshot {
   projectId: string
@@ -50,15 +34,24 @@ interface ProjectSnapshot {
 
 export default function ProjectDetail() {
   const { projectId = '' } = useParams<{ projectId: string }>()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const { workspace } = useWorkspace()
+  const { refresh: refreshProjects, setActiveProjectId, patchProject } = useProjects()
   const { openRecord } = useRecordPreview()
-  const { refresh: refreshProjects } = useProjects()
   const { toast } = useToast()
 
   const [snapshot, setSnapshot] = useState<ProjectSnapshot | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
-  const [tab, setTab] = useState<TabKey>('overview')
-  const [resetOpen, setResetOpen] = useState(false)
-  const [resetting, setResetting] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [running, setRunning] = useState(false)
+  const [recordTypeFilter, setRecordTypeFilter] = useState<RecordType | null>(null)
+  const [compactVisible, setCompactVisible] = useState(false)
+
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const workspaceRef = useRef<string | null>(workspace?.id ?? null)
+
+  const tab = resolveProjectTab(pathname, projectId)
 
   useEffect(() => {
     if (!projectId) {
@@ -71,16 +64,20 @@ export default function ProjectDetail() {
       try {
         const project = await getProject(projectId)
 
-        if (active) {
-          setSnapshot({ projectId, project, error: null })
+        if (!active) {
+          return
+        }
+
+        setSnapshot({ projectId, project, error: null })
+
+        if (project) {
+          setActiveProjectId(project.id)
         }
       } catch (error) {
+        console.error('[project] load failed', error)
+
         if (active) {
-          setSnapshot({
-            projectId,
-            project: null,
-            error: getApiErrorMessage(error),
-          })
+          setSnapshot({ projectId, project: null, error: getApiErrorMessage(error) })
         }
       }
     })()
@@ -88,284 +85,291 @@ export default function ProjectDetail() {
     return () => {
       active = false
     }
-  }, [projectId, reloadToken])
+  }, [projectId, reloadToken, setActiveProjectId])
 
-  const project = snapshot?.projectId === projectId ? snapshot.project : null
-  const projectLoading = snapshot?.projectId !== projectId
-  const projectError = snapshot?.projectId === projectId ? snapshot.error : null
+  // Switching workspace while inside a project leaves the project page.
+  useEffect(() => {
+    const current = workspace?.id ?? null
 
-  const {
-    overview,
-    loading: overviewLoading,
-    error: overviewError,
-    refresh: refreshOverview,
-  } = useProjectOverview(project?.id ?? null)
-
-  const {
-    sources,
-    loading: sourcesLoading,
-    error: sourcesError,
-    refresh: refreshSources,
-  } = useProjectSources(project?.id ?? null)
-
-  const isDemo = project?.name === DEMO_PROJECT.name
-
-  const handleImported = () => {
-    refreshOverview()
-    refreshSources()
-    refreshProjects()
-  }
-
-  const handleDeleteSource = async (source: SourceRow) => {
-    if (!project) {
+    if (!current) {
       return
     }
 
-    try {
-      const result = await deleteSource(source.id, project.id)
-      toast({
-        title: 'Source deleted',
-        description: `${source.file_name ?? source.name} and ${result.deletedRecords} records removed.`,
-      })
-      handleImported()
-    } catch (error) {
-      toast({
-        title: 'Could not delete the source',
-        description: getApiErrorMessage(error),
-        variant: 'error',
-      })
+    const previous = workspaceRef.current
+    workspaceRef.current = current
+
+    if (previous && previous !== current) {
+      navigate('/projects')
     }
-  }
+  }, [workspace?.id, navigate])
 
-  const retryProject = () => {
-    setSnapshot(null)
-    setReloadToken((token) => token + 1)
-  }
+  // Show the compact sticky header once the full header scrolls past the topbar.
+  const projectLoaded = snapshot?.projectId === projectId ? snapshot.project : null
 
-  const handleResetDemo = async () => {
-    if (!project) {
+  useEffect(() => {
+    const node = sentinelRef.current
+
+    if (!node) {
       return
     }
 
-    setResetting(true)
+    const observer = new IntersectionObserver(
+      ([entry]) => setCompactVisible(!entry.isIntersecting),
+      { rootMargin: '-64px 0px 0px 0px' },
+    )
+
+    observer.observe(node)
+
+    return () => observer.disconnect()
+  }, [projectLoaded?.id])
+
+  const loadSummary = useCallback(
+    () => getProjectSummary(projectId),
+    [projectId],
+  )
+  const summaryResource = useCachedResource<ProjectSummaryData>(
+    projectId ? cacheKeys.summary(projectId) : null,
+    loadSummary,
+    'Project summary',
+  )
+  const summary = summaryResource.data
+  const refreshSummary = summaryResource.refresh
+
+  const goToTab = useCallback(
+    (next: ProjectTabKey) => {
+      navigate(projectTabPath(projectId, next))
+    },
+    [navigate, projectId],
+  )
+
+  const handleRunAnalysis = useCallback(async () => {
+    if (!projectId || running) {
+      return
+    }
+
+    setRunning(true)
 
     try {
-      const result = await resetDemo(project.id)
-      setResetOpen(false)
-      refreshOverview()
-      refreshSources()
-      refreshProjects()
+      const result = await runAnalysis(projectId)
       toast({
-        title: 'Demo data reset',
-        description: `${result.deleted} records removed. The project is still here.`,
+        title: 'Analysis complete',
+        description: `${result.counts.created} new, ${result.counts.updated} updated, ${result.counts.resolved} resolved findings.`,
       })
+      setVersion((value) => value + 1)
+      refreshSummary()
     } catch (error) {
+      console.error('[project] analysis failed', error)
       toast({
-        title: 'Could not reset the demo',
+        title: 'Analysis failed',
         description: getApiErrorMessage(error),
         variant: 'error',
       })
     } finally {
-      setResetting(false)
+      setRunning(false)
     }
+  }, [projectId, running, toast, refreshSummary])
+
+  const handleResetDemo = useCallback(async () => {
+    if (!projectId) {
+      return
+    }
+
+    const result = await resetDemo(projectId)
+    toast({
+      title: 'Demo data reset',
+      description: `${result.deleted} records removed. The project is still here.`,
+    })
+    setVersion((value) => value + 1)
+    refreshSummary()
+    refreshProjects()
+  }, [projectId, refreshProjects, refreshSummary, toast])
+
+  const handleProjectChanged = useCallback(
+    (updated: ProjectRow) => {
+      setSnapshot({ projectId: updated.id, project: updated, error: null })
+      // Header, back link, switcher, breadcrumb and projects list all read the
+      // updated row immediately; the refetch then confirms it.
+      patchProject({ id: updated.id, name: updated.name, description: updated.description })
+      refreshProjects()
+    },
+    [patchProject, refreshProjects],
+  )
+
+  const handleDeleted = useCallback(() => {
+    refreshProjects()
+    navigate('/projects')
+  }, [navigate, refreshProjects])
+
+  const handleDataChanged = useCallback(() => {
+    setVersion((value) => value + 1)
+    refreshSummary()
+    refreshProjects()
+  }, [refreshProjects, refreshSummary])
+
+  const openRecordsForType = useCallback(
+    (type: RecordType) => {
+      setRecordTypeFilter(type)
+      navigate(projectTabPath(projectId, 'records'))
+    },
+    [navigate, projectId],
+  )
+
+  const openRef = useCallback(
+    (refId: string) => {
+      if (projectId) {
+        openRecord(refId, projectId)
+      }
+    },
+    [openRecord, projectId],
+  )
+
+  const projectLoading = snapshot?.projectId !== projectId
+  const projectError = snapshot?.projectId === projectId ? snapshot.error : null
+  const project = projectLoaded
+  const belongsToWorkspace = !workspace || !project || project.workspace_id === workspace.id
+
+  if (projectLoading && !projectError) {
+    return (
+      <div className="space-y-6" role="status" aria-label="Loading project">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
+        </div>
+        <Skeleton className="h-64" />
+      </div>
+    )
   }
+
+  if (projectError) {
+    return (
+      <ErrorState
+        title="Project could not be loaded"
+        message={projectError}
+        onRetry={() => {
+          setSnapshot(null)
+          setReloadToken((token) => token + 1)
+        }}
+      />
+    )
+  }
+
+  if (!project || !belongsToWorkspace) {
+    return (
+      <EmptyState
+        icon={FolderKanban}
+        title="Project not found"
+        description="This project does not exist, or it belongs to another workspace."
+        action={
+          <Link
+            to="/projects"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+          >
+            Back to projects
+          </Link>
+        }
+      />
+    )
+  }
+
+  const isDemo = project.name === DEMO_PROJECT.name
+  const recordCount = summary?.recordTotal ?? 0
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/projects"
-        className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-text"
-      >
-        <ArrowLeft aria-hidden className="h-4 w-4" />
-        Projects
-      </Link>
+      <ProjectHeader
+        project={project}
+        isDemo={isDemo}
+        recordCount={recordCount}
+        running={running}
+        analysisAvailable
+        onRunAnalysis={() => void handleRunAnalysis()}
+        onProjectChanged={handleProjectChanged}
+        onDeleted={handleDeleted}
+        onResetDemo={handleResetDemo}
+      />
 
-      {projectLoading ? (
-        <div className="flex justify-center rounded-xl border border-border bg-surface py-16">
-          <Spinner label="Loading project" />
-        </div>
-      ) : projectError ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-            <AlertCircle aria-hidden className="h-6 w-6 text-evidence-conflicting" />
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-text">Project could not be loaded</p>
-              <p className="mx-auto max-w-md text-sm text-muted">{projectError}</p>
-            </div>
-            <Button variant="secondary" onClick={retryProject}>
-              Try again
-            </Button>
-          </CardContent>
-        </Card>
-      ) : !project ? (
-        <EmptyState
-          icon={FolderKanban}
-          title="Project not found"
-          description="This project does not exist, or it belongs to another account."
-          action={
-            <Link
-              to="/projects"
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-text transition-colors hover:bg-surface-2"
-            >
-              Back to projects
-            </Link>
-          }
-        />
-      ) : (
-        <>
-          <PageHeading
-            title={project.name}
-            description={project.description ?? 'No description yet.'}
-            action={
-              isDemo ? (
-                <Button variant="secondary" onClick={() => setResetOpen(true)}>
-                  <RotateCcw aria-hidden className="h-4 w-4" />
-                  Reset demo
-                </Button>
-              ) : undefined
-            }
+      <ProjectStats
+        projectId={projectId}
+        summary={summary}
+        loading={summaryResource.loading}
+      />
+
+      <div ref={sentinelRef} aria-hidden className="h-px" />
+
+      {compactVisible && (
+        <div className="sticky top-16 z-20 -mx-4 border-y border-border bg-bg/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">
+              {project.name}
+            </span>
+            <span className="shrink-0 text-xs text-muted tabular-nums">
+              {summary ? `${summary.recordTotal} records` : ''}
+            </span>
+          </div>
+          <ProjectTabs
+            projectId={projectId}
+            active={tab}
+            idPrefix="compact-project-tab"
+            compact
           />
-
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span>Created {formatDate(project.created_at)}</span>
-            {isDemo && <Badge variant="accent">Demo project</Badge>}
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Project sections"
-            className="flex gap-1 border-b border-border"
-          >
-            {TABS.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                id={`project-tab-${item.key}`}
-                aria-selected={tab === item.key}
-                aria-controls={`project-panel-${item.key}`}
-                onClick={() => setTab(item.key)}
-                className={cn(
-                  '-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-                  tab === item.key
-                    ? 'border-primary text-text'
-                    : 'border-transparent text-muted hover:text-text',
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          <div
-            role="tabpanel"
-            id={`project-panel-${tab}`}
-            aria-labelledby={`project-tab-${tab}`}
-            className="space-y-6"
-          >
-            {tab === 'findings' ? (
-              <EmptyState
-                icon={SearchCheck}
-                title="No findings yet"
-                description="Findings will appear here once records and claims are analysed."
-              />
-            ) : tab === 'outputs' ? (
-              <EmptyState
-                icon={FileOutput}
-                title="No outputs yet"
-                description="Generated docs and handovers will appear here."
-              />
-            ) : overview ? (
-              <>
-                {tab === 'overview' && (
-                  <OverviewPanel
-                    overview={overview}
-                    onOpenRef={(refId) => openRecord(refId, project.id)}
-                  />
-                )}
-
-                {tab === 'records' && (
-                  <div className="space-y-8">
-                    <section className="space-y-3">
-                      <div>
-                        <h2 className="text-base font-semibold text-text">Upload files</h2>
-                        <p className="text-sm text-muted">
-                          Markdown, JSON and CSV files become normalised records.
-                        </p>
-                      </div>
-                      <UploadPanel
-                        projectId={project.id}
-                        existingRefIds={new Set(overview.records.map((record) => record.refId))}
-                        onImported={handleImported}
-                      />
-                    </section>
-
-                    <RecordTable
-                      records={overview.records}
-                      sourceNames={
-                        new Map(
-                          sources.map((source) => [source.id, source.file_name ?? source.name]),
-                        )
-                      }
-                      onOpen={(refId) => openRecord(refId, project.id)}
-                    />
-
-                    <SourceList
-                      sources={sources}
-                      loading={sourcesLoading}
-                      error={sourcesError}
-                      onRetry={refreshSources}
-                      onDelete={handleDeleteSource}
-                    />
-                  </div>
-                )}
-              </>
-            ) : overviewLoading ? (
-              <div className="flex justify-center rounded-xl border border-border bg-surface py-12">
-                <Spinner label="Loading project data" />
-              </div>
-            ) : overviewError ? (
-              <Card>
-                <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-                  <AlertCircle aria-hidden className="h-6 w-6 text-evidence-conflicting" />
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-text">
-                      Project data could not be loaded
-                    </p>
-                    <p className="mx-auto max-w-md text-sm text-muted">{overviewError}</p>
-                  </div>
-                  <Button variant="secondary" onClick={refreshOverview}>
-                    Try again
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : null}
-          </div>
-
-          <Modal
-            open={resetOpen}
-            onClose={() => setResetOpen(false)}
-            title="Reset demo data"
-            size="sm"
-            footer={
-              <>
-                <Button variant="ghost" onClick={() => setResetOpen(false)}>
-                  Cancel
-                </Button>
-                <Button variant="danger" onClick={handleResetDemo} loading={resetting}>
-                  Reset demo
-                </Button>
-              </>
-            }
-          >
-            <p className="text-sm text-muted">
-              This removes the <span className="font-mono text-text">demo-seed</span> source and its
-              records from <span className="font-medium text-text">{project.name}</span>. Records
-              from other sources are not touched, and the project itself stays.
-            </p>
-          </Modal>
-        </>
+        </div>
       )}
+
+      <ProjectTabs projectId={projectId} active={tab} />
+
+      <div
+        key={`${tab}:${version}:${recordTypeFilter ?? 'all'}`}
+        role="tabpanel"
+        id={`project-panel-${tab}`}
+        aria-labelledby={`project-tab-${tab}`}
+        className="space-y-6"
+      >
+        {tab === 'overview' && (
+          <OverviewTab
+            projectId={projectId}
+            summary={summary}
+            summaryLoading={summaryResource.loading}
+            summaryError={summaryResource.error}
+            onRetrySummary={summaryResource.refresh}
+            running={running}
+            analysisAvailable
+            onRunAnalysis={() => void handleRunAnalysis()}
+            onNavigate={goToTab}
+            onOpenRecords={openRecordsForType}
+            onOpenRef={openRef}
+          />
+        )}
+
+        {tab === 'records' && (
+          <RecordsTab
+            projectId={projectId}
+            initialType={recordTypeFilter}
+            typeCounts={summary?.typeCounts ?? null}
+            onOpenRef={openRef}
+            onDataChanged={handleDataChanged}
+          />
+        )}
+
+        {tab === 'findings' && (
+          <FindingsTab
+            projectId={projectId}
+            summary={summary}
+            latestRun={summary?.latestRun ?? null}
+            analysisAvailable
+            running={running}
+            onRunAnalysis={() => void handleRunAnalysis()}
+            onReviewed={refreshSummary}
+          />
+        )}
+
+        {tab === 'claims' && <ClaimsTab projectId={projectId} />}
+        {tab === 'outputs' && <OutputsTab projectId={projectId} />}
+      </div>
     </div>
   )
 }

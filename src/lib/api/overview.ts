@@ -23,11 +23,12 @@ export function emptyTypeCounts(): Record<RecordType, number> {
 }
 
 export async function getProjectOverview(projectId: string): Promise<ProjectOverview> {
-  const [records, findings] = await Promise.all([
-    listRecords(projectId),
+  const [recordPage, findings] = await Promise.all([
+    listRecords(projectId, { pageSize: 500 }),
     countFindingsByState(projectId),
   ])
 
+  const records = recordPage.items
   const typeCounts = emptyTypeCounts()
 
   for (const record of records) {

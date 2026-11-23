@@ -7,19 +7,21 @@ export const findingTypeLabels: Record<FindingType, string> = {
   blocked_dependency: 'Blocked dependency',
   missing_rationale: 'Undocumented rationale',
   incomplete_work: 'Incomplete work',
+  verified_resolution: 'Verified resolution',
   other: 'Other',
 }
 
 export const reviewStatusLabels: Record<ReviewStatus, string> = {
-  pending: 'Pending review',
+  pending: 'Pending',
   accepted: 'Accepted',
   corrected: 'Corrected',
   rejected: 'Rejected',
 }
 
+/** Accepted is verified green, Corrected is purple, Rejected is muted. */
 export const reviewStatusVariants: Record<ReviewStatus, BadgeVariant> = {
   pending: 'accent',
   accepted: 'verified',
-  corrected: 'partial',
-  rejected: 'conflicting',
+  corrected: 'primary',
+  rejected: 'neutral',
 }

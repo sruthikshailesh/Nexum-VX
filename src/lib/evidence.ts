@@ -42,3 +42,15 @@ export const evidenceStates: Record<EvidenceState, EvidenceStateMeta> = {
 
 /** Display order everywhere evidence states are listed. */
 export const evidenceStateOrder: EvidenceState[] = ['verified', 'partial', 'conflicting', 'unknown']
+
+/** Segments for a four-state bar, using the state fill colours. */
+export function evidenceSegments(
+  counts: Partial<Record<EvidenceState, number>>,
+): { key: string; label: string; count: number; className: string }[] {
+  return evidenceStateOrder.map((state) => ({
+    key: state,
+    label: evidenceStates[state].label,
+    count: counts[state] ?? 0,
+    className: evidenceStates[state].dotClassName,
+  }))
+}

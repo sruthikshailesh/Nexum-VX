@@ -74,6 +74,48 @@
   }
 }
 
+@media print {
+  /* Print only the rendered document; app chrome and toolbars stay on screen. */
+  body {
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .print-document,
+  .print-document * {
+    visibility: visible;
+  }
+
+  .print-document {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    color: #111 !important;
+  }
+
+  .print-document * {
+    color: #111 !important;
+    background: transparent !important;
+    border-color: #bbb !important;
+    box-shadow: none !important;
+  }
+
+  .print-document a {
+    text-decoration: underline;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  @page {
+    margin: 18mm;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

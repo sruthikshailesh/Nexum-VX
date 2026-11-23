@@ -1,6 +1,7 @@
 import { findRefs, normaliseRef, refType } from '@/lib/refs'
 import {
   deriveRefFromFileName,
+  mapRawRecord,
   parseDateValue,
   readRefList,
   titleFromFileName,
@@ -12,7 +13,12 @@ const HEADING =
   /^#{1,6}\s+((?:ARCH|DOC|MEETING|ISSUE|TASK|PR|COMMIT)[-_]\d+)\s*(?:[:\-–—]\s*(.*))?$/i
 
 const KEY_LINE =
-  /^\s*(?:\*\*)?(status|owner|date|blocked by|blocked_by|related)(?:\*\*)?\s*:\s*(?:\*\*)?(.+?)(?:\*\*)?\s*$/i
+  /^\s*(?:\*\*)?(status|owner|date|blocked by|blocked_by|related|references|refs)(?:\*\*)?\s*:\s*(?:\*\*)?(.+?)(?:\*\*)?\s*$/i
+
+const FENCE = /^-{3,}\s*$/
+const FENCE_END = /^(?:-{3,}|\.{3})\s*$/
+const LIST_ITEM = /^\s*-\s+(.*)$/
+const KEY_VALUE = /^\s*([A-Za-z0-9_\- ]+?)\s*:\s*(.*)$/
 
 interface MarkdownSection {
   refId: string
@@ -27,6 +33,109 @@ interface SectionFields {
   related: string[]
   blockedBy: string[]
   bodyLines: string[]
+}
+
+export interface FrontMatter {
+  /** Raw `key: value` pairs; keys keep the file's spelling and are matched by alias. */
+  fields: Record<string, string | string[]>
+  /** Everything after the closing fence. */
+  body: string
+}
+
+function stripQuotes(value: string): string {
+  const trimmed = value.trim()
+
+  if (trimmed.length >= 2) {
+    const first = trimmed[0]
+    const last = trimmed[trimmed.length - 1]
+
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return trimmed.slice(1, -1).trim()
+    }
+  }
+
+  return trimmed
+}
+
+/**
+ * Reads a leading `---` front matter block: simple `key: value` lines, with
+ * `- item` continuation lines or `[a, b]` inline lists for references.
+ */
+export function readFrontMatter(text: string): FrontMatter | null {
+  const lines = text.split(/\r?\n/)
+  let start = 0
+
+  while (start < lines.length && lines[start].trim() === '') {
+    start += 1
+  }
+
+  if (!FENCE.test((lines[start] ?? '').trim())) {
+    return null
+  }
+
+  let end = -1
+
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (FENCE_END.test(lines[index].trim())) {
+      end = index
+      break
+    }
+  }
+
+  if (end === -1) {
+    return null
+  }
+
+  const fields: Record<string, string | string[]> = {}
+  let list: string[] | null = null
+
+  for (let index = start + 1; index < end; index += 1) {
+    const line = lines[index]
+
+    if (line.trim() === '') {
+      continue
+    }
+
+    const item = LIST_ITEM.exec(line)
+
+    if (item && list !== null) {
+      const value = stripQuotes(item[1])
+
+      if (value !== '') {
+        list.push(value)
+      }
+      continue
+    }
+
+    const pair = KEY_VALUE.exec(line)
+
+    if (!pair) {
+      continue
+    }
+
+    const key = pair[1].trim()
+    const value = stripQuotes(pair[2])
+    list = null
+
+    if (value === '') {
+      list = []
+      fields[key] = list
+      continue
+    }
+
+    if (value.startsWith('[') && value.endsWith(']')) {
+      fields[key] = value
+        .slice(1, -1)
+        .split(',')
+        .map((entry) => stripQuotes(entry))
+        .filter((entry) => entry !== '')
+      continue
+    }
+
+    fields[key] = value
+  }
+
+  return { fields, body: lines.slice(end + 1).join('\n') }
 }
 
 function splitSections(text: string): { sections: MarkdownSection[]; hasHeadings: boolean } {
@@ -88,13 +197,18 @@ function extractFields(lines: string[]): SectionFields {
           fields.owner = value
         } else if (key === 'date') {
           fields.date = value
-        } else if (key === 'related' || key === 'blocked by') {
+        } else if (
+          key === 'related' ||
+          key === 'references' ||
+          key === 'refs' ||
+          key === 'blocked by'
+        ) {
           const refs = readRefList(value)
 
-          if (key === 'related') {
-            fields.related.push(...refs)
-          } else {
+          if (key === 'blocked by') {
             fields.blockedBy.push(...refs)
+          } else {
+            fields.related.push(...refs)
           }
         }
 
@@ -119,13 +233,44 @@ function emptyMetadata(): NormalisedMetadata {
 }
 
 /**
- * Markdown files contain one record per ref-ID heading ("## ARCH-001: Title" or
- * "## MEETING-002 - Title"). Files without such headings become one record whose
- * ref ID is derived from the file name.
+ * Markdown files may start with a `---` front matter block (one record, body is
+ * the text after the block), or contain one record per ref-ID heading
+ * ("## ARCH-001: Title"). Files with neither become one record whose ref ID is
+ * derived from the file name.
  */
 export function parseMarkdown(text: string, fileName: string): ParseResult {
   const warnings: string[] = []
-  const records: NormalisedRecord[] = []
+  const frontMatter = readFrontMatter(text)
+
+  if (frontMatter) {
+    const raw: Record<string, unknown> = { ...frontMatter.fields }
+    const hasTitle = Object.keys(raw).some((key) => key.trim().toLowerCase() === 'title')
+
+    if (!hasTitle) {
+      raw.title = titleFromFileName(fileName)
+    }
+
+    const outcome = mapRawRecord(raw, { fileName, index: 0, warnings })
+
+    if ('error' in outcome) {
+      return { records: [], warnings, errors: [outcome.error], skipped: 1 }
+    }
+
+    const record = outcome.record
+    const body = frontMatter.body.trim()
+    record.body = body === '' ? null : body
+
+    const bodyRefs = findRefs(body)
+
+    if (bodyRefs.length > 0) {
+      record.metadata.related = [
+        ...new Set([...(record.metadata.related ?? []), ...bodyRefs]),
+      ].filter((ref) => ref !== record.ref_id)
+    }
+
+    return { records: [record], warnings, errors: [], skipped: 0 }
+  }
+
   const { sections, hasHeadings } = splitSections(text)
 
   if (!hasHeadings) {
@@ -152,14 +297,18 @@ export function parseMarkdown(text: string, fileName: string): ParseResult {
       ],
       warnings,
       errors: [],
+      skipped: 0,
     }
   }
 
+  const records: NormalisedRecord[] = []
   const seen = new Set<string>()
+  let skipped = 0
 
   for (const section of sections) {
     if (seen.has(section.refId)) {
       warnings.push(`${fileName}: duplicate heading for ${section.refId}; kept the first one.`)
+      skipped += 1
       continue
     }
 
@@ -198,5 +347,5 @@ export function parseMarkdown(text: string, fileName: string): ParseResult {
     })
   }
 
-  return { records, warnings, errors: [] }
+  return { records, warnings, errors: [], skipped }
 }

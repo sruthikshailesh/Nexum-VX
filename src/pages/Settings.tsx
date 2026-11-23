@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import { PageHeading } from '@/components/layout/PageHeading'
@@ -18,6 +18,9 @@ import { useSupabaseHealth } from '@/hooks/useSupabaseHealth'
 import { useToast } from '@/hooks/useToast'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { isSupabaseConfigured } from '@/lib/supabase'
+import * as analysisApi from '@/lib/api/analysis'
+import { diagnoseDemo } from '@/lib/api/demo'
+import type { DiagnoseResult } from '@/lib/api/demo'
 
 export default function Settings() {
   const { user, signOut } = useAuth()
@@ -26,6 +29,22 @@ export default function Settings() {
   const { toast } = useToast()
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
+  const [analysisReachable, setAnalysisReachable] = useState<boolean | null>(null)
+  const [analysisChecking, setAnalysisChecking] = useState(false)
+  const [diagnosing, setDiagnosing] = useState(false)
+  const [diagnoseResult, setDiagnoseResult] = useState<DiagnoseResult | null>(null)
+
+  const checkAnalysis = async () => {
+    setAnalysisChecking(true)
+    const ok = await analysisApi.pingAnalysis().catch(() => false)
+    setAnalysisReachable(ok)
+    setAnalysisChecking(false)
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void checkAnalysis()
+  }, [])
 
   const handleSignOut = async () => {
     setSigningOut(true)
@@ -44,6 +63,28 @@ export default function Settings() {
   const handleRecheck = () => {
     refresh()
     refreshWorkspace()
+  }
+
+  const handleDiagnose = async () => {
+    setDiagnosing(true)
+    try {
+      const result = await diagnoseDemo()
+      setDiagnoseResult(result)
+      console.log('[diagnose demo]', result)
+      toast({
+        title: result.ok ? 'Demo diagnosis passed' : 'Demo diagnosis failed',
+        description: result.ok
+          ? 'All demo load steps passed.'
+          : result.steps.find((step) => step.status === 'fail')?.error ?? 'See steps below.',
+        variant: result.ok ? 'default' : 'error',
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.error('[diagnose demo]', error)
+      toast({ title: 'Demo diagnosis failed', description: message, variant: 'error' })
+    } finally {
+      setDiagnosing(false)
+    }
   }
 
   return (
@@ -137,6 +178,21 @@ export default function Settings() {
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="text-muted">Analysis service reachable</dt>
+              <dd>
+                {analysisChecking ? (
+                  <span className="flex items-center gap-2 text-xs text-muted">
+                    <Spinner size="sm" label="Checking analysis service" />
+                    Checking
+                  </span>
+                ) : (
+                  <Badge variant={analysisReachable ? 'verified' : 'conflicting'}>
+                    {analysisReachable ? 'Yes' : 'No'}
+                  </Badge>
+                )}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-muted">Signed in as</dt>
               <dd className="truncate font-mono text-xs text-text">
                 {user?.email ?? 'Not signed in'}
@@ -144,6 +200,33 @@ export default function Settings() {
             </div>
           </dl>
         </CardContent>
+        {import.meta.env.DEV && (
+        <div className="space-y-3 border-t border-border px-6 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-text">Diagnose demo</p>
+              <p className="text-xs text-muted">Runs the demo load steps and reports pass/fail per step.</p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={handleDiagnose} loading={diagnosing}>
+              Diagnose demo
+            </Button>
+          </div>
+          {diagnoseResult && (
+            <ul className="space-y-1 text-xs">
+              {diagnoseResult.steps.map((step) => (
+                <li key={step.name} className="flex items-start gap-2">
+                  <span className={step.status === 'pass' ? 'text-green-600' : 'text-red-600'}>
+                    {step.status === 'pass' ? 'PASS' : 'FAIL'}
+                  </span>
+                  <span className="text-text">{step.name}</span>
+                  {step.detail && <span className="text-muted">— {step.detail}</span>}
+                  {step.error && <span className="text-red-600">— {step.error}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        )}
         <CardFooter className="justify-between">
           <p className="text-xs text-muted">
             Checks run in your browser against the configured project.

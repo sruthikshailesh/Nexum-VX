@@ -83,7 +83,7 @@ export function parseJson(text: string, fileName: string): ParseResult {
   try {
     parsed = JSON.parse(text)
   } catch (error) {
-    return { records: [], warnings: [], errors: [describeJsonError(error, text)] }
+    return { records: [], warnings: [], errors: [describeJsonError(error, text)], skipped: 0 }
   }
 
   const items = extractItems(parsed)
@@ -95,27 +95,36 @@ export function parseJson(text: string, fileName: string): ParseResult {
       errors: [
         'Expected a JSON array of records, or an object with a "records", "items", "prs", "commits", "issues" or "tasks" array.',
       ],
+      skipped: 0,
     }
   }
 
   const warnings: string[] = []
   const records: NormalisedRecord[] = []
+  const errors: string[] = []
   const seen = new Set<string>()
+  let skipped = 0
 
   items.forEach((item, index) => {
     if (item === null || typeof item !== 'object' || Array.isArray(item)) {
       warnings.push(`${fileName}: item ${index + 1} is not an object; skipped.`)
+      skipped += 1
       return
     }
 
-    const record = mapRawRecord(item as Record<string, unknown>, { fileName, index, warnings })
+    const outcome = mapRawRecord(item as Record<string, unknown>, { fileName, index, warnings })
 
-    if (!record) {
+    if ('error' in outcome) {
+      errors.push(outcome.error)
+      skipped += 1
       return
     }
+
+    const record = outcome.record
 
     if (seen.has(record.ref_id)) {
       warnings.push(`${fileName}: duplicate ${record.ref_id} skipped.`)
+      skipped += 1
       return
     }
 
@@ -123,5 +132,5 @@ export function parseJson(text: string, fileName: string): ParseResult {
     records.push(record)
   })
 
-  return { records, warnings, errors: [] }
+  return { records, warnings, errors, skipped }
 }

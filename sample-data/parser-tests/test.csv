@@ -1,0 +1,6 @@
+External ID,Type,Title,Content,Status,Assignee,Date,References,Depends On
+DOC-100,document,Payments architecture,"Payments are processed through Stripe. The ledger records every charge.",published,Meera,2026-01-05,,
+ISSUE-100,issue,Refund retries double charge,"Refund retries can double-charge customers. Needs investigation.",open,Carol,2026-05-01,TASK-100,
+BAD-101,banana,Unknown type row,"This row states a type that does not exist.",open,Carol,2026-05-05,,
+TASK-100,task,Reconcile refund ledger,"Reconcile refund ledger entries against Stripe charges.",blocked,Alice,2026-05-03,ISSUE-100,
+TASK-101,task,Provision refund ledger,"Provision the refund ledger table.",open,Dana,2026-05-04,,

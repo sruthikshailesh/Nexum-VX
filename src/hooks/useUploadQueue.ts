@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { MAX_FILES_PER_BATCH, parseFile, type ParseResult } from '@/lib/ingest'
+import { flagDuplicateRefs, MAX_FILES_PER_BATCH, parseFile, type ParseResult } from '@/lib/ingest'
 
 export type UploadStatus = 'ready' | 'warning' | 'error' | 'importing' | 'imported'
 
@@ -23,11 +23,13 @@ export interface AddFilesResult {
 }
 
 function statusFor(parse: ParseResult): UploadStatus {
-  if (parse.errors.length > 0) {
+  // A file with no records left has failed outright. Row-level errors on a file
+  // that still has records are warning-level: the other rows still import.
+  if (parse.records.length === 0) {
     return 'error'
   }
 
-  return parse.warnings.length > 0 ? 'warning' : 'ready'
+  return parse.errors.length > 0 || parse.warnings.length > 0 ? 'warning' : 'ready'
 }
 
 export function useUploadQueue() {
@@ -66,6 +68,9 @@ export function useUploadQueue() {
             }
           }),
         )
+
+        // Ref IDs repeated across the batch: the later file wins on import.
+        flagDuplicateRefs(added.map((item) => ({ fileName: item.fileName, parse: item.parse })))
 
         setItems((current) => [...current, ...added])
 

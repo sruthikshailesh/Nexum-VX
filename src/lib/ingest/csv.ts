@@ -32,7 +32,9 @@ export function parseCsv(text: string, fileName: string): ParseResult {
   })
 
   const records: NormalisedRecord[] = []
+  const errors: string[] = []
   const seen = new Set<string>()
+  let skipped = 0
 
   result.data.forEach((row, index) => {
     const values = Object.values(row)
@@ -41,14 +43,19 @@ export function parseCsv(text: string, fileName: string): ParseResult {
       return
     }
 
-    const record = mapRawRecord(row as Record<string, unknown>, { fileName, index, warnings })
+    const outcome = mapRawRecord(row as Record<string, unknown>, { fileName, index, warnings })
 
-    if (!record) {
+    if ('error' in outcome) {
+      errors.push(outcome.error)
+      skipped += 1
       return
     }
 
+    const record = outcome.record
+
     if (seen.has(record.ref_id)) {
       warnings.push(`${fileName}: duplicate ${record.ref_id} skipped.`)
+      skipped += 1
       return
     }
 
@@ -56,5 +63,5 @@ export function parseCsv(text: string, fileName: string): ParseResult {
     records.push(record)
   })
 
-  return { records, warnings, errors: [] }
+  return { records, warnings, errors, skipped }
 }

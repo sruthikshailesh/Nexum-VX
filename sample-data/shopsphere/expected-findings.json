@@ -1,0 +1,8 @@
+[
+  { "fingerprint": "outdated_doc|DOC-001|elasticsearch", "state": "conflicting" },
+  { "fingerprint": "owner_mismatch|ISSUE-007,TASK-007|", "state": "conflicting" },
+  { "fingerprint": "blocked_dependency|TASK-009,TASK-010|", "state": "partial" },
+  { "fingerprint": "incomplete_work|ISSUE-009,PR-008|", "state": "partial" },
+  { "fingerprint": "missing_rationale|PR-008|payment,validation", "state": "unknown" },
+  { "fingerprint": "verified_resolution|ISSUE-005,PR-005|", "state": "verified" }
+]

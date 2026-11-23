@@ -5,9 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "sync:engine": "node scripts/sync-engine.mjs",
+    "prebuild": "npm run sync:engine --silent",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "pretest": "npm run sync:engine --silent",
     "test": "vitest run",
+    "eval": "node --experimental-strip-types scripts/eval.ts",
+    "eval:ai": "node --experimental-strip-types scripts/eval-ai.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

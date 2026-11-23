@@ -25,13 +25,16 @@ export function useLoadDemo() {
 
     try {
       const result = await loadDemo(workspace.id)
-      const total = result.created + result.updated
+
+      if (!result || result.count !== 11) {
+        throw new Error('Demo load did not create all 11 records')
+      }
 
       setActiveProjectId(result.projectId)
       refresh()
       toast({
         title: 'ShopSphere demo loaded',
-        description: `${total} records loaded`,
+        description: `Demo loaded: ${result.count} records`,
       })
     } catch (error) {
       toast({

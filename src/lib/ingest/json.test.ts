@@ -12,36 +12,35 @@ describe('parseJson', () => {
     const result = parseJson(sample('prs.json'), 'prs.json')
 
     expect(result.errors).toEqual([])
-    expect(result.records).toHaveLength(4)
+    expect(result.records).toHaveLength(2)
 
     const removal = result.records.find((record) => record.ref_id === 'PR-005')
 
     expect(removal?.type).toBe('pr')
-    expect(removal?.title).toBe('Remove Elasticsearch')
+    expect(removal?.title).toBe('Remove Elasticsearch client and index jobs')
     expect(removal?.status).toBe('merged')
-    expect(removal?.owner).toBe('Asha')
-    expect(removal?.occurred_at).toBe('2026-03-11T00:00:00.000Z')
+    expect(removal?.owner).toBe('Arjun')
+    expect(removal?.occurred_at).toBe('2026-03-20T00:00:00.000Z')
     expect(removal?.metadata.related).toContain('ISSUE-005')
-    expect(removal?.metadata.related).toContain('COMMIT-005')
 
     const wip = result.records.find((record) => record.ref_id === 'PR-008')
 
-    expect(wip?.status).toBe('open')
+    expect(wip?.status).toBe('draft')
     expect(wip?.body).toContain('updates payment validation')
   })
 
   it('uses commit messages for both title and body', () => {
     const result = parseJson(sample('commits.json'), 'commits.json')
 
-    expect(result.records).toHaveLength(4)
+    expect(result.records).toHaveLength(1)
 
     const commit = result.records.find((record) => record.ref_id === 'COMMIT-005')
 
     expect(commit?.type).toBe('commit')
-    expect(commit?.title).toBe('Remove Elasticsearch client and index jobs')
-    expect(commit?.body).toBe('Remove Elasticsearch client and index jobs')
-    expect(commit?.occurred_at).toBe('2026-03-14T00:00:00.000Z')
-    expect(commit?.owner).toBe('Asha')
+    expect(commit?.title).toBe('Removes the Elasticsearch client and index jobs.')
+    expect(commit?.body).toBe('Removes the Elasticsearch client and index jobs.')
+    expect(commit?.occurred_at).toBe('2026-03-19T00:00:00.000Z')
+    expect(commit?.owner).toBe('Arjun')
   })
 
   it('accepts an object with a records array and normalises refs', () => {

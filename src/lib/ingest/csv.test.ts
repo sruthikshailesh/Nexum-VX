@@ -12,28 +12,28 @@ describe('parseCsv', () => {
     const result = parseCsv(sample('issues.csv'), 'issues.csv')
 
     expect(result.errors).toEqual([])
-    expect(result.records).toHaveLength(6)
+    expect(result.records).toHaveLength(3)
     expect(result.records.every((record) => record.type === 'issue')).toBe(true)
 
     const rounding = result.records.find((record) => record.ref_id === 'ISSUE-007')
 
-    expect(rounding?.title).toBe('Cart total rounding bug')
+    expect(rounding?.title).toBe('Order confirmation emails')
     expect(rounding?.status).toBe('open')
-    expect(rounding?.owner).toBe('Ravi')
-    expect(rounding?.occurred_at).toBe('2026-03-12T00:00:00.000Z')
-    expect(rounding?.body).toContain('rounding happens twice')
+    expect(rounding?.owner).toBe('Rohan')
+    expect(rounding?.occurred_at).toBe('2026-03-25T00:00:00.000Z')
+    expect(rounding?.body).toContain('confirmation emails')
   })
 
   it('turns the blocked_by column into a metadata array', () => {
     const result = parseCsv(sample('tasks.csv'), 'tasks.csv')
 
-    expect(result.records).toHaveLength(4)
+    expect(result.records).toHaveLength(3)
 
     const blocked = result.records.find((record) => record.ref_id === 'TASK-009')
 
     expect(blocked?.type).toBe('task')
     expect(blocked?.status).toBe('blocked')
-    expect(blocked?.owner).toBe('Meera')
+    expect(blocked?.owner).toBe('Kavya')
     expect(blocked?.metadata.blocked_by).toEqual(['TASK-010'])
     expect(blocked?.metadata.related).toContain('TASK-010')
     expect(
@@ -66,9 +66,10 @@ describe('readCsvPreview', () => {
       'status',
       'owner',
       'date',
+      'references',
       'blocked_by',
     ])
-    expect(preview.total).toBe(6)
-    expect(preview.rows[0][0]).toBe('ISSUE-001')
+    expect(preview.total).toBe(3)
+    expect(preview.rows[0][0]).toBe('ISSUE-005')
   })
 })

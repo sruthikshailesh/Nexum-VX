@@ -1,5 +1,6 @@
 import { normaliseRef } from '@/lib/refs'
 import type { Json, RecordType } from '@/types/database'
+import { ALLOWED_RECORD_TYPES_LABEL } from '@/lib/ingest/types'
 import type { NormalisedMetadata, NormalisedRecord } from '@/lib/ingest/types'
 
 const TYPE_BY_PREFIX: Record<string, RecordType> = {
@@ -21,25 +22,41 @@ const PREFIX_BY_TYPE: Record<RecordType, string> = {
   commit: 'COMMIT',
 }
 
-const REF_KEYS = ['ref_id', 'refId', 'ref', 'id', 'number']
-const TITLE_KEYS = ['title', 'name', 'subject', 'message']
-const BODY_KEYS = ['body', 'description', 'details', 'notes', 'summary']
-const STATUS_KEYS = ['status', 'state']
-const OWNER_KEYS = ['owner', 'author', 'assignee', 'user']
-const DATE_KEYS = [
-  'date',
-  'occurred_at',
-  'occurredAt',
-  'created_at',
-  'createdAt',
-  'committed_at',
-  'committedAt',
-  'merged_at',
-  'mergedAt',
-  'updated_at',
-]
-const RELATED_KEYS = ['related', 'related_ids', 'relatedIds', 'links']
-const BLOCKED_KEYS = ['blocked_by', 'blockedBy', 'blocked']
+const TYPE_SYNONYMS: Record<string, RecordType> = {
+  document: 'document',
+  documents: 'document',
+  doc: 'document',
+  docs: 'document',
+  meeting: 'meeting',
+  meetings: 'meeting',
+  issue: 'issue',
+  issues: 'issue',
+  task: 'task',
+  tasks: 'task',
+  pr: 'pr',
+  prs: 'pr',
+  pullrequest: 'pr',
+  mergerequest: 'pr',
+  commit: 'commit',
+  commits: 'commit',
+}
+
+/**
+ * Header/field aliases. Matching ignores case, whitespace and separators, so
+ * `external_id`, `externalId` and `External ID` all resolve to the same field.
+ */
+const FIELD_ALIASES = {
+  ref: ['ref_id', 'external_id', 'externalId', 'id', 'key', 'identifier', 'number', 'ref'],
+  type: ['type'],
+  // `message` is a title as well as a body (commit exports), so it is listed in both.
+  title: ['title', 'name', 'subject', 'message'],
+  body: ['body', 'content', 'description', 'message', 'text', 'details', 'notes', 'summary'],
+  status: ['status', 'state'],
+  owner: ['owner', 'author', 'assignee'],
+  date: ['date', 'created_at', 'merged_at', 'committed_at', 'occurred_at', 'updated_at'],
+  related: ['references', 'related', 'refs', 'linked', 'links', 'related_ids'],
+  blocked: ['blocked_by', 'blockedBy', 'blocks_on', 'depends_on', 'blocked'],
+} as const
 
 export function extensionOf(fileName: string): string {
   const name = fileName.split(/[\\/]/).pop() ?? fileName
@@ -112,6 +129,19 @@ export function detectRecordType(refId: string, fileName: string): RecordType {
   return typeFromFileName(fileName)
 }
 
+/** Lowercase alphanumerics only: `external_id`, `externalId` and `External ID` agree. */
+function canonicalKey(key: string): string {
+  return key
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+}
+
+/** A type stated by the file, or null when it is not one of the six record types. */
+export function parseRecordType(value: string): RecordType | null {
+  return TYPE_SYNONYMS[canonicalKey(value)] ?? null
+}
+
 export function synthesiseRef(type: RecordType, index: number): string {
   return `${PREFIX_BY_TYPE[type]}-${String(index + 1).padStart(3, '0')}`
 }
@@ -133,34 +163,67 @@ function asText(value: unknown): string | null {
   return null
 }
 
-/** Reads the first non-empty value among `keys`, marking every present key as used. */
-function pick(raw: Record<string, unknown>, keys: string[], used: Set<string>): unknown {
-  for (const key of keys) {
-    if (!(key in raw)) {
+function indexKeys(raw: Record<string, unknown>): Map<string, string[]> {
+  const index = new Map<string, string[]>()
+
+  for (const key of Object.keys(raw)) {
+    const canonical = canonicalKey(key)
+
+    if (canonical === '') {
       continue
     }
 
-    used.add(key)
-    const value = raw[key]
+    const originals = index.get(canonical) ?? []
+    originals.push(key)
+    index.set(canonical, originals)
+  }
 
-    if (asText(value) !== null || (typeof value === 'object' && value !== null)) {
-      return value
+  return index
+}
+
+/** First usable value among `aliases`, marking every alias key it touches as used. */
+function pickField(
+  raw: Record<string, unknown>,
+  index: Map<string, string[]>,
+  aliases: readonly string[],
+  used: Set<string>,
+): unknown {
+  for (const alias of aliases) {
+    const originals = index.get(canonicalKey(alias))
+
+    if (!originals) {
+      continue
+    }
+
+    for (const original of originals) {
+      used.add(original)
+      const value = raw[original]
+
+      if (asText(value) !== null || (typeof value === 'object' && value !== null)) {
+        return value
+      }
     }
   }
 
   return undefined
 }
 
-/** Array of refs from an array or a comma/semicolon separated string. */
+/** Array of refs from an array or a comma/semicolon/space separated string. */
 export function readRefList(value: unknown): string[] {
   const raw: unknown[] = Array.isArray(value)
     ? value
     : typeof value === 'string'
-      ? value.split(/[,;]/)
+      ? value.split(/[,;\s]+/)
       : []
 
   const refs = raw
-    .map((item) => (typeof item === 'string' ? item.trim() : ''))
+    .map((item) => {
+      if (typeof item === 'string') {
+        return item.trim()
+      }
+
+      return typeof item === 'number' ? String(item) : ''
+    })
     .filter((item) => item !== '')
     .map((item) => normaliseRef(item))
 
@@ -229,30 +292,52 @@ export interface MapOptions {
   warnings: string[]
 }
 
+/** A mapped record, or the row-level error that rejected the row. */
+export type MapOutcome = { record: NormalisedRecord } | { error: string }
+
 /**
- * Maps a raw JSON/CSV object onto a normalised record. Common field aliases are
- * recognised; everything else is preserved under `metadata`.
+ * Maps a raw JSON/CSV/front-matter object onto a normalised record. Common field
+ * aliases are recognised; everything else is preserved under `metadata`. A row
+ * that states an unknown type is rejected with a row-level error.
  */
 export function mapRawRecord(
   raw: Record<string, unknown>,
   { fileName, index, warnings }: MapOptions,
-): NormalisedRecord | null {
+): MapOutcome {
   if (Array.isArray(raw)) {
-    warnings.push(`${fileName}: item ${index + 1} is not an object; skipped.`)
-    return null
+    return { error: `Row ${index + 1}: item is not an object; skipped.` }
   }
 
+  const keys = indexKeys(raw)
   const used = new Set<string>()
 
-  const refRaw = asText(pick(raw, REF_KEYS, used))
-  const type = detectRecordType(refRaw ?? '', fileName)
-  const refId = refRaw ? normaliseRef(refRaw) : synthesiseRef(type, index)
+  const refRaw = asText(pickField(raw, keys, FIELD_ALIASES.ref, used))
+  const refIdFromRaw = refRaw === null ? null : normaliseRef(refRaw)
 
-  if (!refRaw) {
+  const typeRaw = asText(pickField(raw, keys, FIELD_ALIASES.type, used))
+  let type: RecordType
+
+  if (typeRaw !== null) {
+    const parsedType = parseRecordType(typeRaw)
+
+    if (parsedType === null) {
+      return {
+        error: `Row ${index + 1} (${refIdFromRaw ?? 'no ref'}): unknown type '${typeRaw}'. Allowed: ${ALLOWED_RECORD_TYPES_LABEL}`,
+      }
+    }
+
+    type = parsedType
+  } else {
+    type = detectRecordType(refRaw ?? '', fileName)
+  }
+
+  const refId = refIdFromRaw ?? synthesiseRef(type, index)
+
+  if (refIdFromRaw === null) {
     warnings.push(`${fileName}: item ${index + 1} has no ref ID; using ${refId}.`)
   }
 
-  const titleRaw = asText(pick(raw, TITLE_KEYS, used))
+  const titleRaw = asText(pickField(raw, keys, FIELD_ALIASES.title, used))
   let title = titleRaw
 
   if (!title) {
@@ -260,18 +345,17 @@ export function mapRawRecord(
     warnings.push(`${fileName}: ${refId} has no title; using the reference as the title.`)
   }
 
-  let body = asText(pick(raw, BODY_KEYS, used))
+  const body = asText(pickField(raw, keys, FIELD_ALIASES.body, used))
+  const status = asText(pickField(raw, keys, FIELD_ALIASES.status, used))
+  const owner = asText(pickField(raw, keys, FIELD_ALIASES.owner, used))
+  const occurredAt = parseDateValue(pickField(raw, keys, FIELD_ALIASES.date, used), refId, warnings)
 
-  if (!body && titleRaw && titleRaw === asText(raw.message)) {
-    body = titleRaw
-  }
-
-  const status = asText(pick(raw, STATUS_KEYS, used))
-  const owner = asText(pick(raw, OWNER_KEYS, used))
-  const occurredAt = parseDateValue(pick(raw, DATE_KEYS, used), refId, warnings)
-
-  const related = readRefList(pick(raw, RELATED_KEYS, used)).filter((ref) => ref !== refId)
-  const blockedBy = readRefList(pick(raw, BLOCKED_KEYS, used)).filter((ref) => ref !== refId)
+  const related = readRefList(pickField(raw, keys, FIELD_ALIASES.related, used)).filter(
+    (ref) => ref !== refId,
+  )
+  const blockedBy = readRefList(pickField(raw, keys, FIELD_ALIASES.blocked, used)).filter(
+    (ref) => ref !== refId,
+  )
 
   const metadata: NormalisedMetadata = {
     related: [...new Set([...related, ...blockedBy])].filter((ref) => ref !== refId),
@@ -297,13 +381,15 @@ export function mapRawRecord(
   }
 
   return {
-    ref_id: refId,
-    type,
-    title,
-    body: body ?? null,
-    status: status ?? null,
-    owner: owner ?? null,
-    occurred_at: occurredAt,
-    metadata,
+    record: {
+      ref_id: refId,
+      type,
+      title,
+      body: body ?? null,
+      status: status ?? null,
+      owner: owner ?? null,
+      occurred_at: occurredAt,
+      metadata,
+    },
   }
 }

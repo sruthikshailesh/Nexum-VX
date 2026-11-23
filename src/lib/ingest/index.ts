@@ -10,6 +10,35 @@ export { describeJsonError } from '@/lib/ingest/json'
 
 const MAX_LABEL = '2 MB'
 
+export interface ParsedFile {
+  fileName: string
+  parse: ParseResult
+}
+
+/**
+ * Flags ref IDs that appear in more than one file of a batch. Importing runs in
+ * queue order and upserts on (project_id, ref_id), so the later file wins; the
+ * warning names both files so the choice is visible.
+ */
+export function flagDuplicateRefs(files: ParsedFile[]): void {
+  const firstFileByRef = new Map<string, string>()
+
+  for (const file of files) {
+    for (const record of file.parse.records) {
+      const previous = firstFileByRef.get(record.ref_id)
+
+      if (previous === undefined) {
+        firstFileByRef.set(record.ref_id, file.fileName)
+        continue
+      }
+
+      file.parse.warnings.push(
+        `${file.fileName}: ${record.ref_id} also appears in ${previous}; the version from ${file.fileName} wins when both are imported.`,
+      )
+    }
+  }
+}
+
 export function parseText(text: string, fileName: string): ParseResult {
   const extension = extensionOf(fileName)
   const result =
@@ -25,6 +54,7 @@ export function parseText(text: string, fileName: string): ParseResult {
               errors: [
                 `Unsupported file type "${extension || 'unknown'}". Use .md, .markdown, .json or .csv.`,
               ],
+              skipped: 0,
             }
 
   if (result.errors.length === 0 && result.records.length === 0) {
@@ -49,6 +79,7 @@ export async function parseFile(file: File, cachedText?: string): Promise<ParseR
       records: [],
       warnings: [],
       errors: [`${fileName}: unsupported file type. Use .md, .markdown, .json or .csv.`],
+      skipped: 0,
     }
   }
 
@@ -57,6 +88,7 @@ export async function parseFile(file: File, cachedText?: string): Promise<ParseR
       records: [],
       warnings: [],
       errors: [`${fileName}: larger than ${MAX_LABEL}. Split it into smaller files.`],
+      skipped: 0,
     }
   }
 
@@ -70,12 +102,23 @@ export async function parseFile(file: File, cachedText?: string): Promise<ParseR
         records: [],
         warnings: [],
         errors: [`${fileName}: the file could not be read.`],
+        skipped: 0,
       }
     }
   }
 
   if (text.trim() === '') {
-    return { records: [], warnings: [], errors: [`${fileName}: the file is empty.`] }
+    return { records: [], warnings: [], errors: [`${fileName}: the file is empty.`], skipped: 0 }
+  }
+
+  // A NUL byte means this is not a text file, whatever its extension says.
+  if (text.includes('\u0000')) {
+    return {
+      records: [],
+      warnings: [],
+      errors: [`${fileName}: this looks like a binary file, not Markdown, JSON or CSV.`],
+      skipped: 0,
+    }
   }
 
   if (text.length > MAX_FILE_BYTES) {
@@ -83,6 +126,7 @@ export async function parseFile(file: File, cachedText?: string): Promise<ParseR
       records: [],
       warnings: [],
       errors: [`${fileName}: larger than ${MAX_LABEL}. Split it into smaller files.`],
+      skipped: 0,
     }
   }
 
@@ -93,6 +137,7 @@ export async function parseFile(file: File, cachedText?: string): Promise<ParseR
       records: [],
       warnings: [],
       errors: [`${fileName}: the file could not be parsed.`],
+      skipped: 0,
     }
   }
 }

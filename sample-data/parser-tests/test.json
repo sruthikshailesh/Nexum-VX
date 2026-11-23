@@ -1,0 +1,53 @@
+{
+  "records": [
+    {
+      "externalId": "DOC-100",
+      "type": "document",
+      "title": "Payments architecture",
+      "description": "Payments are processed through Stripe. The ledger records every charge.",
+      "state": "published",
+      "assignee": "Meera",
+      "createdAt": "2026-01-05",
+      "related": []
+    },
+    {
+      "externalId": "ISSUE-100",
+      "type": "issue",
+      "title": "Refund retries double charge",
+      "description": "Refund retries can double-charge customers. Needs investigation.",
+      "state": "open",
+      "assignee": "Carol",
+      "createdAt": "2026-05-01",
+      "related": ["TASK-100"]
+    },
+    {
+      "externalId": "BAD-101",
+      "type": "banana",
+      "title": "Unknown type row",
+      "description": "This row states a type that does not exist.",
+      "state": "open",
+      "assignee": "Carol",
+      "createdAt": "2026-05-05"
+    },
+    {
+      "externalId": "TASK-100",
+      "type": "task",
+      "title": "Reconcile refund ledger",
+      "description": "Reconcile refund ledger entries against Stripe charges.",
+      "state": "blocked",
+      "assignee": "Alice",
+      "createdAt": "2026-05-03",
+      "related": ["ISSUE-100"],
+      "dependsOn": []
+    },
+    {
+      "externalId": "TASK-101",
+      "type": "task",
+      "title": "Provision refund ledger",
+      "description": "Provision the refund ledger table.",
+      "state": "open",
+      "assignee": "Dana",
+      "createdAt": "2026-05-04"
+    }
+  ]
+}

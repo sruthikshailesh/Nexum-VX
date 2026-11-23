@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 const MIGRATION_HINT =
-  'A database column needed for this action is missing. Run supabase/migrations/002_sources_upload_fields.sql in the Supabase SQL editor, then reload.'
+  'A database column needed for this action is missing. Run the files in supabase/migrations in filename order in the Supabase SQL editor (006_sources_upload_fields_grants.sql is the upload migration), then reload.'
 
 const FRIENDLY_MESSAGES: Record<string, string> = {
   '42P01':
@@ -19,7 +19,7 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   PGRST205:
     'The NEXUM tables are not visible to the API yet. Run the migration, then reload the page.',
   '42501':
-    'Your account is not allowed to access this data. Check that the migration ran and that you are signed in.',
+    'Your account is not allowed to access this data. Run 006_sources_upload_fields_grants.sql (it grants access to authenticated users) and check that you are signed in.',
   '42703': MIGRATION_HINT,
   PGRST204: MIGRATION_HINT,
 }

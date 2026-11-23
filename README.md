@@ -54,6 +54,18 @@ Email sign-up may require confirmation depending on your project's
 **Authentication → Providers → Email** settings. When confirmation is enabled, the signup page asks
 the user to check their inbox before signing in.
 
+### Password reset (UI-1)
+
+The forgot-password modal on `/login` calls Supabase `resetPasswordForEmail` with
+`redirectTo` set to `${origin}/reset-password`. For the reset link to work you must add that URL
+(and the production equivalent) to **Authentication → URL Configuration → Redirect URLs** in the
+Supabase dashboard, e.g. `http://localhost:5173/reset-password`. `/reset-password` calls
+`updateUser({ password })`, signs the user out, shows a success toast and redirects to `/login`.
+
+GitHub sign-in is optional and disabled by default. Set `VITE_ENABLE_GITHUB_AUTH=true` in `.env`
+to show the "Continue with GitHub" button; when enabled you must also configure the GitHub provider
+under **Authentication → Providers** in Supabase.
+
 ## Data model
 
 `001_core_schema.sql` creates nine enums and ten tables around the core idea
@@ -90,7 +102,7 @@ through it, so a signed-out visitor and a different signed-in user see nothing.
 
 ## Routes
 
-- Public: `/login`, `/signup`, `*` (404)
+- Public: `/login`, `/signup`, `/reset-password`, `*` (404)
 - Protected (inside the shell): `/`, `/projects`, `/projects/:projectId`, `/findings`, `/ask`,
   `/outputs`, `/settings`
 
@@ -115,10 +127,10 @@ Data access lives in `src/lib/api/` (one small file per table group), never insi
 
 ## Demo project and component gallery
 
-- `sample-data/shopsphere/` holds the synthetic 23-record dataset, including the five planted
+- `sample-data/shopsphere/` holds the synthetic 11-record dataset, including the five planted
   scenarios listed in its README.
 - **Load demo project** (Projects page and the Dashboard empty state) creates or reuses
-  `ShopSphere (Demo)`, its `demo-seed` source and upserts all 23 records. Running it again updates
+  `ShopSphere (Demo)`, its `demo-seed` source and upserts all 11 records. Running it again updates
   the same rows instead of duplicating them. **Reset demo** (on the demo project's Overview)
   removes only the `demo-seed` source and its records.
 - `src/lib/refs.ts` parses and normalises record references (`pr_5` → `PR-005`);

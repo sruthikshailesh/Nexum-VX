@@ -194,13 +194,35 @@ export default function DevGallery() {
         description="Conflicting finding for the Elasticsearch scenario."
       >
         <FindingCard
-          title="Architecture still claims Elasticsearch after its removal"
-          state="conflicting"
-          type="outdated_doc"
-          summary="ARCH-001 describes Elasticsearch as part of the architecture, while four later records show it was removed. No record evidences a deployment of the removal."
+          finding={{
+            id: 'gallery-finding',
+            project_id: 'gallery',
+            type: 'outdated_doc',
+            title: 'Architecture still claims Elasticsearch after its removal',
+            summary:
+              'ARCH-001 describes Elasticsearch as part of the architecture, while four later records show it was removed. No record evidences a deployment of the removal.',
+            state: 'conflicting',
+            recommended_action:
+              'Update ARCH-001 to remove Elasticsearch and document the Postgres full-text search. Do not claim the removal was deployed.',
+            review_status: 'pending',
+            created_at: '2026-03-01T00:00:00.000Z',
+            rule_id: 'outdated_doc',
+            subject: 'ARCH-001',
+            fingerprint: 'gallery',
+            evidence_hash: 'gallery-hash',
+            reasoning: [],
+            open_questions: [],
+            caveats: [],
+            needs_rereview: false,
+            resolved_at: null,
+            run_id: null,
+            updated_at: '2026-03-01T00:00:00.000Z',
+            reviewed_at: null,
+            reviewed_by: null,
+            human_state: null,
+            human_summary: null,
+          }}
           trail={TRAIL}
-          recommendedAction="Update ARCH-001 to remove Elasticsearch and document the Postgres full-text search. Do not claim the removal was deployed."
-          reviewStatus="pending"
           onOpen={open}
         />
       </Section>

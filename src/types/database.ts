@@ -11,30 +11,67 @@ export type FindingType =
   | 'blocked_dependency'
   | 'missing_rationale'
   | 'incomplete_work'
+  | 'verified_resolution'
   | 'other'
 export type ReviewStatus = 'pending' | 'accepted' | 'corrected' | 'rejected'
 export type DocKind = 'feature_doc' | 'handover' | 'agent_context'
 export type DocStatus = 'draft' | 'accepted'
 
+export type ProfileRow = {
+  id: string
+  display_name: string | null
+  handle: string | null
+  avatar_url: string | null
+  github_username: string | null
+  created_at: string
+}
+
+export type ProfileInsert = {
+  id?: string
+  display_name?: string | null
+  handle?: string | null
+  avatar_url?: string | null
+  github_username?: string | null
+  created_at?: string
+}
+
+export type ProfileUpdate = {
+  id?: string
+  display_name?: string | null
+  handle?: string | null
+  avatar_url?: string | null
+  github_username?: string | null
+  created_at?: string
+}
+
 export type WorkspaceRow = {
   id: string
   owner_id: string
   name: string
+  kind: 'personal' | 'team'
+  slug: string | null
   created_at: string
+  updated_at: string
 }
 
 export type WorkspaceInsert = {
   id?: string
   owner_id?: string
   name: string
+  kind?: 'personal' | 'team'
+  slug?: string | null
   created_at?: string
+  updated_at?: string
 }
 
 export type WorkspaceUpdate = {
   id?: string
   owner_id?: string
   name?: string
+  kind?: 'personal' | 'team'
+  slug?: string | null
   created_at?: string
+  updated_at?: string
 }
 
 export type ProjectRow = {
@@ -75,6 +112,9 @@ export type SourceRow = {
   mime?: string | null
   size_bytes?: number | null
   error?: string | null
+  /** Legacy Phase 2 columns retained for compatibility. */
+  filename?: string | null
+  format?: string | null
   created_at: string
 }
 
@@ -90,6 +130,8 @@ export type SourceInsert = {
   mime?: string | null
   size_bytes?: number | null
   error?: string | null
+  filename?: string | null
+  format?: string | null
   created_at?: string
 }
 
@@ -105,6 +147,8 @@ export type SourceUpdate = {
   mime?: string | null
   size_bytes?: number | null
   error?: string | null
+  filename?: string | null
+  format?: string | null
   created_at?: string
 }
 
@@ -121,6 +165,13 @@ export type RecordRow = {
   occurred_at: string | null
   metadata: Json
   created_at: string
+  updated_at: string
+  /** Legacy Phase 2 columns retained for compatibility. */
+  external_id?: string | null
+  content?: string | null
+  record_date?: string | null
+  refs?: Json | null
+  blocked_by?: Json | null
 }
 
 export type RecordInsert = {
@@ -135,7 +186,13 @@ export type RecordInsert = {
   owner?: string | null
   occurred_at?: string | null
   metadata?: Json
+  external_id?: string | null
+  content?: string | null
+  record_date?: string | null
+  refs?: Json | null
+  blocked_by?: Json | null
   created_at?: string
+  updated_at?: string
 }
 
 export type RecordUpdate = {
@@ -150,7 +207,13 @@ export type RecordUpdate = {
   owner?: string | null
   occurred_at?: string | null
   metadata?: Json
+  external_id?: string | null
+  content?: string | null
+  record_date?: string | null
+  refs?: Json | null
+  blocked_by?: Json | null
   created_at?: string
+  updated_at?: string
 }
 
 export type ClaimRow = {
@@ -213,6 +276,7 @@ export type EvidenceUpdate = {
 export type FindingRow = {
   id: string
   project_id: string
+  origin?: string
   type: FindingType
   title: string
   summary: string | null
@@ -220,6 +284,22 @@ export type FindingRow = {
   recommended_action: string | null
   review_status: ReviewStatus
   created_at: string
+  rule_id: string | null
+  subject: string
+  fingerprint: string | null
+  evidence_hash: string | null
+  reasoning: Json
+  open_questions: Json
+  caveats: Json
+  needs_rereview: boolean
+  resolved_at: string | null
+  run_id: string | null
+  updated_at: string
+  /** Human review fields added by 009_review_workflow.sql. */
+  reviewed_at: string | null
+  reviewed_by: string | null
+  human_state: EvidenceState | null
+  human_summary: string | null
 }
 
 export type FindingInsert = {
@@ -252,6 +332,10 @@ export type FindingRecordRow = {
   record_id: string
   note: string | null
   created_at: string
+  stance: EvidenceStance
+  label: string | null
+  position: number
+  excerpt: string | null
 }
 
 export type FindingRecordInsert = {
@@ -268,6 +352,8 @@ export type FindingRecordUpdate = {
   created_at?: string
 }
 
+export type ReviewReason = 'false_positive' | 'not_relevant' | 'already_fixed' | 'other'
+
 export type ReviewRow = {
   id: string
   finding_id: string
@@ -275,6 +361,11 @@ export type ReviewRow = {
   decision: ReviewStatus
   note: string | null
   created_at: string
+  /** Added by 009_review_workflow.sql. */
+  reason: ReviewReason | null
+  corrected_state: EvidenceState | null
+  corrected_summary: string | null
+  evidence_hash: string | null
 }
 
 export type ReviewInsert = {
@@ -303,6 +394,19 @@ export type DocumentRow = {
   content: string | null
   status: DocStatus
   created_at: string
+  /** Versioning and approval fields added by 010_documents_versions.sql. */
+  version: number
+  previous_version_id: string | null
+  source_hash: string | null
+  stats: Json
+  included_finding_ids: string[]
+  generated_at: string
+  edited: boolean
+  approved_by: string | null
+  approved_at: string | null
+  approval_note: string | null
+  updated_at: string
+  superseded: boolean
 }
 
 export type DocumentInsert = {
@@ -313,6 +417,18 @@ export type DocumentInsert = {
   content?: string | null
   status?: DocStatus
   created_at?: string
+  version?: number
+  previous_version_id?: string | null
+  source_hash?: string | null
+  stats?: Json
+  included_finding_ids?: string[]
+  generated_at?: string
+  edited?: boolean
+  approved_by?: string | null
+  approved_at?: string | null
+  approval_note?: string | null
+  updated_at?: string
+  superseded?: boolean
 }
 
 export type DocumentUpdate = {
@@ -323,11 +439,85 @@ export type DocumentUpdate = {
   content?: string | null
   status?: DocStatus
   created_at?: string
+  version?: number
+  previous_version_id?: string | null
+  source_hash?: string | null
+  stats?: Json
+  included_finding_ids?: string[]
+  generated_at?: string
+  edited?: boolean
+  approved_by?: string | null
+  approved_at?: string | null
+  approval_note?: string | null
+  updated_at?: string
+  superseded?: boolean
+}
+
+export type AnalysisRunStatus = 'running' | 'succeeded' | 'failed'
+
+export type AnalysisRunRow = {
+  id: string
+  project_id: string
+  status: AnalysisRunStatus
+  rules_version: string | null
+  started_at: string
+  finished_at: string | null
+  record_count: number | null
+  findings_created: number | null
+  findings_updated: number | null
+  findings_unchanged: number | null
+  findings_resolved: number | null
+  findings_reopened: number | null
+  warnings: Json
+  error: string | null
+  triggered_by: string | null
+}
+
+export type AnalysisRunInsert = {
+  id?: string
+  project_id: string
+  status?: AnalysisRunStatus
+  rules_version?: string | null
+  started_at?: string
+  finished_at?: string | null
+  record_count?: number | null
+  findings_created?: number | null
+  findings_updated?: number | null
+  findings_unchanged?: number | null
+  findings_resolved?: number | null
+  findings_reopened?: number | null
+  warnings?: Json
+  error?: string | null
+  triggered_by?: string | null
+}
+
+export type AnalysisRunUpdate = {
+  id?: string
+  project_id?: string
+  status?: AnalysisRunStatus
+  rules_version?: string | null
+  started_at?: string
+  finished_at?: string | null
+  record_count?: number | null
+  findings_created?: number | null
+  findings_updated?: number | null
+  findings_unchanged?: number | null
+  findings_resolved?: number | null
+  findings_reopened?: number | null
+  warnings?: Json
+  error?: string | null
+  triggered_by?: string | null
 }
 
 export type Database = {
   public: {
     Tables: {
+      profiles: {
+        Row: ProfileRow
+        Insert: ProfileInsert
+        Update: ProfileUpdate
+        Relationships: []
+      }
       workspaces: {
         Row: WorkspaceRow
         Insert: WorkspaceInsert
@@ -388,14 +578,72 @@ export type Database = {
         Update: DocumentUpdate
         Relationships: []
       }
+      analysis_runs: {
+        Row: AnalysisRunRow
+        Insert: AnalysisRunInsert
+        Update: AnalysisRunUpdate
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      v_reviewed_findings: {
+        Row: {
+          id: string
+          project_id: string
+          type: FindingType
+          title: string
+          state: EvidenceState
+          human_state: EvidenceState | null
+          effective_state: EvidenceState
+          summary: string | null
+          human_summary: string | null
+          effective_summary: string | null
+          recommended_action: string | null
+          evidence_hash: string | null
+          review_status: ReviewStatus
+          reviewed_at: string | null
+          reviewed_by: string | null
+          needs_rereview: boolean
+          created_at: string
+          updated_at: string
+          evidence: Json
+        }
+        Relationships: []
+      }
     }
     Functions: {
       is_project_owner: {
         Args: { p_project_id: string }
         Returns: boolean
+      }
+      apply_analysis: {
+        Args: {
+          p_project_id: string
+          p_run_id: string
+          p_findings: Json
+          p_origin?: string
+        }
+        Returns: Json
+      }
+      review_finding: {
+        Args: {
+          p_finding_id: string
+          p_decision: ReviewStatus
+          p_note?: string | null
+          p_reason?: string | null
+          p_corrected_state?: EvidenceState | null
+          p_corrected_summary?: string | null
+          p_expected_hash?: string | null
+        }
+        Returns: Json
+      }
+      review_counts: {
+        Args: { p_project_id: string }
+        Returns: Json
+      }
+      approve_document: {
+        Args: { p_document_id: string; p_note?: string | null }
+        Returns: Json
       }
     }
     Enums: {

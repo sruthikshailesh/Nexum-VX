@@ -6,6 +6,8 @@ export interface ProjectsContextValue {
   activeProject: ProjectSummary | null
   activeProjectId: string | null
   setActiveProjectId: (projectId: string) => void
+  /** Applies an edited name or description without waiting for a refetch. */
+  patchProject: (patch: { id: string; name?: string; description?: string | null }) => void
   loading: boolean
   error: string | null
   refresh: () => void

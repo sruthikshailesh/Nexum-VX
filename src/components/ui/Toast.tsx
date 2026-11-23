@@ -2,13 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createPortal } from 'react-dom'
 import { CheckCircle2, Info, X, XCircle, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ToastContext, type ToastOptions, type ToastVariant } from '@/lib/toast-context'
+import {
+  ToastContext,
+  type ToastAction,
+  type ToastOptions,
+  type ToastVariant,
+} from '@/lib/toast-context'
 
 interface ToastRecord {
   id: string
   title: string
   description?: string
   variant: ToastVariant
+  actions?: ToastAction[]
 }
 
 const VARIANT_STYLES: Record<ToastVariant, { icon: LucideIcon; className: string }> = {
@@ -36,7 +42,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((options: ToastOptions): string => {
     const id = crypto.randomUUID()
-    const duration = options.duration ?? DEFAULT_DURATION
+    // Action buttons need time to be noticed and clicked.
+    const duration = options.duration ?? (options.actions?.length ? 12_000 : DEFAULT_DURATION)
 
     setToasts((current) => [
       ...current,
@@ -45,6 +52,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         title: options.title,
         description: options.description,
         variant: options.variant ?? 'default',
+        actions: options.actions,
       },
     ])
 
@@ -78,6 +86,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <div
           role="region"
           aria-label="Notifications"
+          aria-live="polite"
           className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2"
         >
           {toasts.map((item) => {
@@ -93,6 +102,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <p className="text-sm font-medium text-text">{item.title}</p>
                   {item.description && (
                     <p className="mt-1 text-sm text-muted">{item.description}</p>
+                  )}
+                  {item.actions && item.actions.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {item.actions.map((action) => (
+                        <button
+                          key={action.label}
+                          type="button"
+                          onClick={() => {
+                            action.onClick()
+                            dismiss(item.id)
+                          }}
+                          className="rounded-md border border-primary-border bg-primary-soft px-2 py-1 text-xs font-medium text-primary transition-colors hover:border-primary hover:text-primary-hover"
+                        >
+                          {action.label}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
                 <button

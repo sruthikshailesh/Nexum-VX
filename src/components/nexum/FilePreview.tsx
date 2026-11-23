@@ -171,9 +171,10 @@ export function FilePreview({ fileName, text, parse, existingCount }: FilePrevie
       )
       .join(', ')
     const recordsLabel = `${parse.records.length} record${parse.records.length === 1 ? '' : 's'}`
+    const skippedLabel = `${parse.skipped} row${parse.skipped === 1 ? '' : 's'} skipped`
     const warningsLabel = `${parse.warnings.length} warning${parse.warnings.length === 1 ? '' : 's'}`
 
-    return `${recordsLabel} detected${types ? ` (${types})` : ''}, ${warningsLabel}`
+    return `${recordsLabel} detected${types ? ` (${types})` : ''} · ${skippedLabel} · ${warningsLabel}`
   }, [parse])
 
   return (

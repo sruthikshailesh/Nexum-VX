@@ -1,5 +1,5 @@
-import { useRef, useState, type ChangeEvent } from 'react'
-import { Braces, FileText, SkipForward, Table2, UploadCloud, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Braces, FileText, Table2, UploadCloud, X } from 'lucide-react'
 import { DunkStage, type DunkPhase } from '@/components/nexum/DunkStage'
 import { FilePreview } from '@/components/nexum/FilePreview'
 import { RollingLoader } from '@/components/nexum/RollingLoader'
@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/Button'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useToast } from '@/hooks/useToast'
 import { useUploadQueue, type UploadQueueItem, type UploadStatus } from '@/hooks/useUploadQueue'
+import { runAnalysis } from '@/lib/api/analysis'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { importRecords } from '@/lib/api/ingest'
 import { MAX_FILES_PER_BATCH } from '@/lib/ingest'
+import { countLinks } from '@/lib/links'
 import { extensionOf } from '@/lib/ingest/normalise'
 import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -27,6 +29,23 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
 }
 
+function BasketballIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3v18M5.6 5.6c3.6 3 3.6 9.8 0 12.8M18.4 5.6c-3.6 3-3.6 9.8 0 12.8" />
+    </svg>
+  )
+}
+
 function FileTypeIcon({ fileName }: { fileName: string }) {
   const extension = extensionOf(fileName)
   const Icon = extension === '.json' ? Braces : extension === '.csv' ? Table2 : FileText
@@ -35,23 +54,30 @@ function FileTypeIcon({ fileName }: { fileName: string }) {
 }
 
 function isImportable(item: UploadQueueItem): boolean {
-  return item.parse.errors.length === 0 && item.parse.records.length > 0
+  // Row-level errors (for example one unknown type) do not block the file: the
+  // rows that mapped correctly are still worth importing.
+  return item.parse.records.length > 0
 }
 
 interface UploadPanelProps {
   projectId: string
   /** Ref IDs already in the project, for the duplicate notice. */
   existingRefIds: Set<string>
+  /** Called after each successful file, so cached project data can refresh. */
   onImported: () => void
+  /** Focus and softly highlight the dropzone (used by /knowledge?upload=1). */
+  highlight?: boolean
 }
 
-export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPanelProps) {
+export function UploadPanel({ projectId, existingRefIds, onImported, highlight = false }: UploadPanelProps) {
   const { toast } = useToast()
   const reducedMotion = usePrefersReducedMotion()
   const { items, adding, addFiles, removeItem, clear, updateItem } = useUploadQueue()
 
   const inputRef = useRef<HTMLInputElement>(null)
+  const dropzoneRef = useRef<HTMLDivElement>(null)
   const skipRef = useRef(false)
+  const stopRef = useRef(false)
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
@@ -61,6 +87,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
   const [dunkPhase, setDunkPhase] = useState<DunkPhase>('idle')
   const [dunkFileId, setDunkFileId] = useState<string | null>(null)
   const [pop, setPop] = useState<string | null>(null)
+  const [announce, setAnnounce] = useState('')
 
   const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null
   const importable = items.filter(isImportable)
@@ -68,6 +95,19 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
   const existingCount = selected
     ? selected.parse.records.filter((record) => existingRefIds.has(record.ref_id)).length
     : 0
+
+  useEffect(() => {
+    if (!highlight) {
+      return
+    }
+
+    dropzoneRef.current?.focus()
+    dropzoneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [highlight])
+
+  const openPicker = () => {
+    inputRef.current?.click()
+  }
 
   const handleFiles = async (files: File[]) => {
     if (files.length === 0) {
@@ -78,6 +118,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
 
     if (added.length > 0) {
       setSelectedId((current) => current ?? added[0].id)
+      setAnnounce(`${added.length} ${added.length === 1 ? 'file' : 'files'} added to the queue.`)
     }
 
     if (overflow > 0) {
@@ -101,6 +142,29 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
     setDunkFileId(null)
     setDunkPhase('idle')
     setPop(null)
+    setAnnounce('Queue cleared.')
+  }
+
+  const viewRecords = () => {
+    document.getElementById('knowledge-records')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  const analyse = async () => {
+    try {
+      const result = await runAnalysis(projectId)
+      toast({
+        title: 'Analysis finished',
+        description: `${result.counts.created} new, ${result.counts.updated} updated, ${result.counts.unchanged} unchanged findings.`,
+      })
+      onImported()
+    } catch (error) {
+      console.error('[analysis] run failed', error)
+      toast({
+        title: 'Analysis could not run',
+        description: getApiErrorMessage(error),
+        variant: 'error',
+      })
+    }
   }
 
   const runImport = async (mode: 'plain' | 'dunk') => {
@@ -109,6 +173,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
     }
 
     skipRef.current = false
+    stopRef.current = false
     setRunning(true)
     setRunPath(mode)
 
@@ -119,14 +184,22 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
     let filesImported = 0
     let created = 0
     let updated = 0
-    // Files that could not be parsed are reported as failed in the summary.
-    let failed = items.filter((item) => item.parse.errors.length > 0).length
+    let links = 0
+    // Files with no usable records are reported as failed in the summary.
+    let failed = items.filter((item) => item.parse.records.length === 0).length
+    const total = importable.length
 
-    for (const item of importable) {
+    for (let index = 0; index < total; index += 1) {
+      if (stopRef.current) {
+        break
+      }
+
+      const item = importable[index]
       setSelectedId(item.id)
       setDunkFileId(item.id)
       setDunkPhase('idle')
       setPop(null)
+      setAnnounce(`Importing ${item.fileName}, file ${index + 1} of ${total}.`)
 
       if (mode === 'dunk' && !skipRef.current) {
         await delay(150)
@@ -156,7 +229,9 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
         filesImported += 1
         created += result.created
         updated += result.updated
+        links += countLinks(item.parse.records)
         updateItem(item.id, { status: 'imported', result, error: null })
+        setAnnounce(`${item.fileName} imported: ${result.created} created, ${result.updated} updated.`)
         onImported()
 
         if (mode === 'dunk' && !skipRef.current) {
@@ -165,6 +240,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
       } catch (error) {
         failed += 1
         updateItem(item.id, { status: 'error', error: getApiErrorMessage(error) })
+        setAnnounce(`${item.fileName} could not be imported.`)
 
         if (mode === 'dunk') {
           setPop(null)
@@ -173,6 +249,8 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
         }
       }
     }
+
+    const cancelled = stopRef.current
 
     setPop(null)
     setDunkPhase('idle')
@@ -184,22 +262,51 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
       `${filesImported} ${filesImported === 1 ? 'file' : 'files'} imported`,
       `${created} records created`,
       `${updated} updated`,
+      `${links} ${links === 1 ? 'link' : 'links'} found`,
     ]
 
     if (failed > 0) {
       summary.push(`${failed} failed`)
     }
 
+    if (cancelled) {
+      summary.push('remaining files skipped')
+    }
+
+    const actions = [{ label: 'View records', onClick: viewRecords }]
+
+    if (filesImported > 0) {
+      actions.push({ label: 'Run analysis', onClick: () => void analyse() })
+    }
+
     toast({
-      title: failed > 0 && filesImported === 0 ? 'Import failed' : 'Import finished',
+      title:
+        failed > 0 && filesImported === 0
+          ? 'Import failed'
+          : cancelled
+            ? 'Import cancelled'
+            : 'Import finished',
       description: summary.join(', '),
       variant: failed > 0 && filesImported === 0 ? 'error' : 'default',
+      actions,
     })
   }
 
   return (
     <div className="space-y-4">
       <div
+        ref={dropzoneRef}
+        role="button"
+        tabIndex={0}
+        aria-label="Upload files. Press Enter to browse, or drag files here."
+        aria-describedby="upload-hint"
+        onClick={openPicker}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            openPicker()
+          }
+        }}
         onDragOver={(event) => {
           event.preventDefault()
           setDragActive(true)
@@ -211,24 +318,22 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
           void handleFiles(Array.from(event.dataTransfer.files))
         }}
         className={cn(
-          'rounded-xl border border-dashed bg-surface p-6 text-center transition-colors',
-          dragActive ? 'border-primary bg-surface-2' : 'border-border',
+          'cursor-pointer rounded-xl border border-dashed bg-surface p-6 text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+          dragActive
+            ? 'border-primary bg-surface-2 shadow-glow-primary'
+            : highlight
+              ? 'border-primary shadow-glow-primary'
+              : 'border-border hover:border-primary',
         )}
       >
         <UploadCloud aria-hidden className="mx-auto h-6 w-6 text-primary" />
         <p className="mt-2 text-sm font-medium text-text">Drag and drop files here</p>
-        <p className="mt-0.5 text-xs text-muted">
+        <p id="upload-hint" className="mt-0.5 text-xs text-muted">
           Markdown, JSON or CSV · up to 2 MB each · {MAX_FILES_PER_BATCH} files per batch
         </p>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-3"
-          loading={adding}
-          onClick={() => inputRef.current?.click()}
-        >
-          Browse files
-        </Button>
+        <span className="mt-3 inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-text">
+          {adding ? <RollingLoader className="text-xs" /> : 'Browse files'}
+        </span>
         <input
           ref={inputRef}
           type="file"
@@ -241,9 +346,13 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
         />
       </div>
 
+      <p role="status" aria-live="polite" className="sr-only">
+        {announce}
+      </p>
+
       {items.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-text">Queue ({items.length})</p>
               <Button
@@ -256,7 +365,10 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
               </Button>
             </div>
 
-            <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            <ul
+              aria-label="Upload queue"
+              className="divide-y divide-border rounded-xl border border-border bg-surface"
+            >
               {items.map((item) => {
                 const status = STATUS[item.status]
                 const isSelected = selected?.id === item.id
@@ -281,6 +393,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
                         <span className="block text-xs text-muted">
                           {formatBytes(item.size)} · {item.parse.records.length}{' '}
                           {item.parse.records.length === 1 ? 'record' : 'records'}
+                          {item.parse.skipped > 0 && ` · ${item.parse.skipped} skipped`}
                           {item.result &&
                             ` · +${item.result.created} created, ${item.result.updated} updated`}
                         </span>
@@ -320,10 +433,10 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
               </Button>
               <Button
                 variant="secondary"
-                className="border-accent text-accent hover:bg-surface-2"
                 onClick={() => void runImport('dunk')}
                 disabled={importable.length === 0 || running}
               >
+                <BasketballIcon className="h-4 w-4 text-accent" />
                 Dunk it
               </Button>
               {running && runPath === 'dunk' && (
@@ -333,11 +446,25 @@ export function UploadPanel({ projectId, existingRefIds, onImported }: UploadPan
                     skipRef.current = true
                   }}
                 >
-                  <SkipForward aria-hidden className="h-4 w-4" />
                   Skip animation
                 </Button>
               )}
+              {running && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    stopRef.current = true
+                    skipRef.current = true
+                  }}
+                >
+                  Cancel remaining
+                </Button>
+              )}
             </div>
+
+            <p className="text-xs text-muted">
+              Import saves instantly. Dunk it shoots each file into the hoop first.
+            </p>
 
             {dunkOpen && (
               <DunkStage

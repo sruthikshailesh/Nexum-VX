@@ -1,0 +1,393 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`output generators > matches the reviewed golden documents > agent-context 1`] = `
+"# Project context: ShopSphere (Demo)
+
+Generated 1 May 2026. Based on 11 records and 6 reviewed findings.
+
+Generated from reviewed findings only. Draft until approved.
+
+## How to read this file
+
+- [VERIFIED] — Supported by consistent evidence.
+- [PARTIAL] — Some evidence exists. Completion is unconfirmed.
+- [CONFLICTING] — Sources disagree, or an older record is outdated.
+- [UNKNOWN] — No evidence found. Absence is not proof.
+
+## Verified (safe to rely on)
+
+- \`ISSUE-005\`, \`PR-005\`, \`MEETING-002\`: Issue closed and implementing PR merged. Records agree.
+  - Deployment: not evidenced in these records, so not claimed.
+
+## Do not trust (outdated or conflicting)
+
+- Do not rely on \`DOC-001\`: The older architecture document appears outdated based on later records. Check \`MEETING-002\`, \`ISSUE-005\`, \`COMMIT-005\`, \`PR-005\` instead.
+  - Deployment: not evidenced in these records, so not claimed.
+- Do not rely on \`ISSUE-007\`: Sources disagree about who owns this work. Check \`TASK-007\` instead.
+
+## In progress (partially verified)
+
+- \`TASK-009\`, \`TASK-010\`: TASK-009 is blocked by TASK-010 (open).
+- \`ISSUE-009\`, \`PR-008\`: Incomplete work: ISSUE-009
+  - Known facts only. Nothing here confirms the work is complete.
+
+## Unknown (ask a human before acting)
+
+- \`PR-008\`: The records show what changed, but not why. NEXUM does not invent the developer's reasoning. Not established in the records. Ask Kavya.
+
+## Blocked work
+
+- \`TASK-009\` is blocked by \`TASK-010\`: Finish webhook retries
+
+## Ownership
+
+- Arjun: \`COMMIT-005\`, \`ISSUE-005\`, \`MEETING-002\`, \`PR-005\`
+- Kavya: \`ISSUE-009\`, \`PR-008\`, \`TASK-007\`, \`TASK-009\`
+- Rohan: \`ISSUE-007\`, \`TASK-010\`
+- Meera: \`DOC-001\`
+
+## Records index
+
+| Ref | Type | Title | Status | Owner | Date |
+| --- | --- | --- | --- | --- | --- |
+| \`COMMIT-005\` | commit | Delete Elasticsearch indexing module | no status | Arjun | 19 Mar 2026 |
+| \`DOC-001\` | document | Architecture overview | published | Meera | 15 Jan 2026 |
+| \`ISSUE-005\` | issue | Remove Elasticsearch dependency | closed | Arjun | 12 Mar 2026 |
+| \`ISSUE-007\` | issue | Order confirmation emails | open | Rohan | 25 Mar 2026 |
+| \`ISSUE-009\` | issue | Stripe webhook handling | open | Kavya | 2 Apr 2026 |
+| \`MEETING-002\` | meeting | Search stack review | no status | Arjun | 10 Mar 2026 |
+| \`PR-005\` | pull request | Remove Elasticsearch client and index jobs | merged | Arjun | 20 Mar 2026 |
+| \`PR-008\` | pull request | Stripe webhook handler (work in progress) | draft | Kavya | 9 Apr 2026 |
+| \`TASK-007\` | task | Order confirmation emails | in_progress | Kavya | 26 Mar 2026 |
+| \`TASK-009\` | task | Finish webhook retries | blocked | Kavya | 10 Apr 2026 |
+| \`TASK-010\` | task | Provision webhook signing secret | open | Rohan | 8 Apr 2026 |
+
+## Rules for agents
+
+- Do not assume deployment status. A merged change is not evidence of deployment.
+- Do not invent reasons for changes. If no record states a reason, say so.
+- When you cite a record, quote it; do not paraphrase it as fact.
+- Ask the listed owners when something is unknown.
+- Use this file as context, not as permission to change system state.
+- Treat findings marked outdated or conflicting as unverified until a human confirms them.
+
+Records 11. Date range 15 Jan 2026 to 10 Apr 2026.
+"
+`;
+
+exports[`output generators > matches the reviewed golden documents > feature-briefs 1`] = `
+"# Feature briefs: ShopSphere (Demo)
+
+Generated 1 May 2026.
+
+Based on 11 records and 6 reviewed findings.
+
+Generated from reviewed findings only. Draft until approved.
+
+## Work threads
+
+- 3 work threads, ordered by size then earliest date.
+
+## Remove Elasticsearch dependency
+
+Thread: \`MEETING-002\`, \`ISSUE-005\`, \`COMMIT-005\`, \`PR-005\`.
+
+Status: No open work recorded.
+
+### Timeline
+
+| Date | Ref | Type | Title | Status | Owner |
+| --- | --- | --- | --- | --- | --- |
+| 10 Mar 2026 | \`MEETING-002\` | meeting | Search stack review | no status | Arjun |
+| 12 Mar 2026 | \`ISSUE-005\` | issue | Remove Elasticsearch dependency | closed | Arjun |
+| 19 Mar 2026 | \`COMMIT-005\` | commit | Delete Elasticsearch indexing module | no status | Arjun |
+| 20 Mar 2026 | \`PR-005\` | pull request | Remove Elasticsearch client and index jobs | merged | Arjun |
+
+### Reviewed findings
+
+### [CONFLICTING] Architecture overview may be outdated: elasticsearch removal recorded
+
+_Conflicting: Sources disagree, or an older record is outdated._
+
+The older architecture document appears outdated based on later records.
+
+Evidence trail:
+- \`DOC-001\` (document, 15 Jan 2026) contradicts
+  > Architecture overview Elasticsearch is part of the architecture.
+- \`MEETING-002\` (meeting, 10 Mar 2026) mentions
+  > Search stack review Team discusses decommissioning Elasticsearch in favour of Postgres full-text search.
+- \`ISSUE-005\` (issue, 12 Mar 2026) supports
+  > Remove Elasticsearch dependency Removal of Elasticsearch is recorded.
+- \`COMMIT-005\` (commit, 19 Mar 2026) supports
+  > Delete Elasticsearch indexing module Removes the Elasticsearch client and index jobs.
+- \`PR-005\` (pull request, 20 Mar 2026) supports
+  > Remove Elasticsearch client and index jobs Merged.
+- Caveat (\`DOC-001\`, \`MEETING-002\`, \`ISSUE-005\`, \`COMMIT-005\`, \`PR-005\`): Deployment: not evidenced in these records, so not claimed.
+- Recommended action (\`DOC-001\`, \`MEETING-002\`, \`ISSUE-005\`, \`COMMIT-005\`, \`PR-005\`): Update DOC-001 to reflect the removal of elasticsearch.
+
+### [VERIFIED] ISSUE-005 resolved
+
+_Verified: Supported by consistent evidence._
+
+Issue closed and implementing PR merged. Records agree.
+
+Evidence trail:
+- \`ISSUE-005\` (issue, 12 Mar 2026) supports
+- \`PR-005\` (pull request, 20 Mar 2026) supports
+- \`MEETING-002\` (meeting, 10 Mar 2026) supports
+- Caveat (\`ISSUE-005\`, \`PR-005\`, \`MEETING-002\`): Deployment: not evidenced in these records, so not claimed.
+- Recommended action (\`ISSUE-005\`, \`PR-005\`, \`MEETING-002\`): No action required.
+
+### Open questions
+
+None
+
+### Thread records
+
+| Ref | Type | Title | Status | Owner | Date |
+| --- | --- | --- | --- | --- | --- |
+| \`COMMIT-005\` | commit | Delete Elasticsearch indexing module | no status | Arjun | 19 Mar 2026 |
+| \`ISSUE-005\` | issue | Remove Elasticsearch dependency | closed | Arjun | 12 Mar 2026 |
+| \`MEETING-002\` | meeting | Search stack review | no status | Arjun | 10 Mar 2026 |
+| \`PR-005\` | pull request | Remove Elasticsearch client and index jobs | merged | Arjun | 20 Mar 2026 |
+
+## Stripe webhook handling
+
+Thread: \`ISSUE-009\`, \`TASK-010\`, \`PR-008\`, \`TASK-009\`.
+
+Status: Open work remains.
+
+### Timeline
+
+| Date | Ref | Type | Title | Status | Owner |
+| --- | --- | --- | --- | --- | --- |
+| 2 Apr 2026 | \`ISSUE-009\` | issue | Stripe webhook handling | open | Kavya |
+| 8 Apr 2026 | \`TASK-010\` | task | Provision webhook signing secret | open | Rohan |
+| 9 Apr 2026 | \`PR-008\` | pull request | Stripe webhook handler (work in progress) | draft | Kavya |
+| 10 Apr 2026 | \`TASK-009\` | task | Finish webhook retries | blocked | Kavya |
+
+### Reviewed findings
+
+### [UNKNOWN] Why was payment,validation logic changed?
+
+_Unknown: No evidence found. Absence is not proof._
+
+The records show what changed, but not why. NEXUM does not invent the developer's reasoning.
+
+Evidence trail:
+- \`PR-008\` (pull request, 9 Apr 2026) mentions
+  > Stripe webhook handler (work in progress) Adds the webhook endpoint and updates payment validation logic.
+- Recommended action (\`PR-008\`): Ask Kavya.
+
+### [PARTIAL] TASK-009 blocked dependency
+
+_Partially verified: Some evidence exists. Completion is unconfirmed._
+
+TASK-009 is blocked by TASK-010 (open).
+
+Evidence trail:
+- \`TASK-009\` (task, 10 Apr 2026) contradicts
+- \`TASK-010\` (task, 8 Apr 2026) contradicts
+- Recommended action (\`TASK-009\`, \`TASK-010\`): Resolve the blocker or update the blocked record.
+
+### [PARTIAL] ISSUE-009: incomplete work
+
+_Partially verified: Some evidence exists. Completion is unconfirmed._
+
+Incomplete work: ISSUE-009
+
+Evidence trail:
+- \`ISSUE-009\` (issue, 2 Apr 2026) mentions
+- \`PR-008\` (pull request, 9 Apr 2026) mentions
+- Caveat (\`ISSUE-009\`, \`PR-008\`): Known facts only. Nothing here confirms the work is complete.
+- Recommended action (\`ISSUE-009\`, \`PR-008\`): Confirm whether the work is complete and update the issue/PR.
+
+### Open questions
+
+- Why was payment,validation changed? Not established in the records. Ask Kavya. (\`PR-008\`).
+- When will TASK-010 be done? Not established in the records. Ask Kavya, Rohan. (\`TASK-009\`, \`TASK-010\`).
+- Is the work in Stripe webhook handling complete? Not established in the records. Ask Kavya. (\`ISSUE-009\`, \`PR-008\`).
+
+### Thread records
+
+| Ref | Type | Title | Status | Owner | Date |
+| --- | --- | --- | --- | --- | --- |
+| \`ISSUE-009\` | issue | Stripe webhook handling | open | Kavya | 2 Apr 2026 |
+| \`PR-008\` | pull request | Stripe webhook handler (work in progress) | draft | Kavya | 9 Apr 2026 |
+| \`TASK-009\` | task | Finish webhook retries | blocked | Kavya | 10 Apr 2026 |
+| \`TASK-010\` | task | Provision webhook signing secret | open | Rohan | 8 Apr 2026 |
+
+## Order confirmation emails
+
+Thread: \`ISSUE-007\`, \`TASK-007\`.
+
+Status: Open work remains.
+
+### Timeline
+
+| Date | Ref | Type | Title | Status | Owner |
+| --- | --- | --- | --- | --- | --- |
+| 25 Mar 2026 | \`ISSUE-007\` | issue | Order confirmation emails | open | Rohan |
+| 26 Mar 2026 | \`TASK-007\` | task | Order confirmation emails | in_progress | Kavya |
+
+### Reviewed findings
+
+### [CONFLICTING] Owner mismatch between ISSUE-007 and TASK-007
+
+_Conflicting: Sources disagree, or an older record is outdated._
+
+Sources disagree about who owns this work.
+
+Evidence trail:
+- \`ISSUE-007\` (issue, 25 Mar 2026) contradicts
+  > Owner: Rohan
+- \`TASK-007\` (task, 26 Mar 2026) contradicts
+  > Owner: Kavya
+- Recommended action (\`ISSUE-007\`, \`TASK-007\`): Confirm who owns this work (Rohan or Kavya) and update the record that is out of date.
+
+### Open questions
+
+None
+
+### Thread records
+
+| Ref | Type | Title | Status | Owner | Date |
+| --- | --- | --- | --- | --- | --- |
+| \`ISSUE-007\` | issue | Order confirmation emails | open | Rohan | 25 Mar 2026 |
+| \`TASK-007\` | task | Order confirmation emails | in_progress | Kavya | 26 Mar 2026 |
+
+## Unlinked records
+
+- \`DOC-001\` (document, 15 Jan 2026, Meera): Architecture overview
+"
+`;
+
+exports[`output generators > matches the reviewed golden documents > handover 1`] = `
+"# Developer handover: ShopSphere (Demo)
+
+Generated 1 May 2026.
+
+Based on 11 records and 6 reviewed findings.
+
+Generated from reviewed findings only. Draft until approved.
+
+## Snapshot
+
+- Records: 11
+- Record types: documents 1, meetings 1, issues 3, tasks 3, pull requests 2, commits 1
+- Date range: 15 Jan 2026 to 10 Apr 2026
+- Owners: Arjun (4 records), Kavya (4 records), Rohan (2 records), Meera (1 record)
+- Reviewed findings: 6 (6 accepted, 0 corrected)
+
+## Needs attention
+
+### [CONFLICTING] Architecture overview may be outdated: elasticsearch removal recorded
+
+_Conflicting: Sources disagree, or an older record is outdated._
+
+The older architecture document appears outdated based on later records.
+
+Evidence trail:
+- \`DOC-001\` (document, 15 Jan 2026) contradicts
+  > Architecture overview Elasticsearch is part of the architecture.
+- \`MEETING-002\` (meeting, 10 Mar 2026) mentions
+  > Search stack review Team discusses decommissioning Elasticsearch in favour of Postgres full-text search.
+- \`ISSUE-005\` (issue, 12 Mar 2026) supports
+  > Remove Elasticsearch dependency Removal of Elasticsearch is recorded.
+- \`COMMIT-005\` (commit, 19 Mar 2026) supports
+  > Delete Elasticsearch indexing module Removes the Elasticsearch client and index jobs.
+- \`PR-005\` (pull request, 20 Mar 2026) supports
+  > Remove Elasticsearch client and index jobs Merged.
+- Caveat (\`DOC-001\`, \`MEETING-002\`, \`ISSUE-005\`, \`COMMIT-005\`, \`PR-005\`): Deployment: not evidenced in these records, so not claimed.
+- Recommended action (\`DOC-001\`, \`MEETING-002\`, \`ISSUE-005\`, \`COMMIT-005\`, \`PR-005\`): Update DOC-001 to reflect the removal of elasticsearch.
+
+### [CONFLICTING] Owner mismatch between ISSUE-007 and TASK-007
+
+_Conflicting: Sources disagree, or an older record is outdated._
+
+Sources disagree about who owns this work.
+
+Evidence trail:
+- \`ISSUE-007\` (issue, 25 Mar 2026) contradicts
+  > Owner: Rohan
+- \`TASK-007\` (task, 26 Mar 2026) contradicts
+  > Owner: Kavya
+- Recommended action (\`ISSUE-007\`, \`TASK-007\`): Confirm who owns this work (Rohan or Kavya) and update the record that is out of date.
+
+## In progress
+
+### [PARTIAL] TASK-009 blocked dependency
+
+_Partially verified: Some evidence exists. Completion is unconfirmed._
+
+TASK-009 is blocked by TASK-010 (open).
+
+Evidence trail:
+- \`TASK-009\` (task, 10 Apr 2026) contradicts
+- \`TASK-010\` (task, 8 Apr 2026) contradicts
+- Recommended action (\`TASK-009\`, \`TASK-010\`): Resolve the blocker or update the blocked record.
+
+### [PARTIAL] ISSUE-009: incomplete work
+
+_Partially verified: Some evidence exists. Completion is unconfirmed._
+
+Incomplete work: ISSUE-009
+
+Evidence trail:
+- \`ISSUE-009\` (issue, 2 Apr 2026) mentions
+- \`PR-008\` (pull request, 9 Apr 2026) mentions
+- Caveat (\`ISSUE-009\`, \`PR-008\`): Known facts only. Nothing here confirms the work is complete.
+- Recommended action (\`ISSUE-009\`, \`PR-008\`): Confirm whether the work is complete and update the issue/PR.
+
+## Unknown and open questions
+
+### [UNKNOWN] Why was payment,validation logic changed?
+
+_Unknown: No evidence found. Absence is not proof._
+
+The records show what changed, but not why. NEXUM does not invent the developer's reasoning.
+
+Evidence trail:
+- \`PR-008\` (pull request, 9 Apr 2026) mentions
+  > Stripe webhook handler (work in progress) Adds the webhook endpoint and updates payment validation logic.
+- Recommended action (\`PR-008\`): Ask Kavya.
+
+Not established in the records.
+Ask Kavya. (\`PR-008\`)
+
+Open questions:
+- Why was payment,validation changed? Not established in the records. Ask Kavya (\`PR-008\`).
+- When will TASK-010 be done? Not established in the records. Ask Kavya, Rohan (\`TASK-009\`, \`TASK-010\`).
+- Is the work in Stripe webhook handling complete? Not established in the records. Ask Kavya (\`ISSUE-009\`, \`PR-008\`).
+
+## Verified
+
+- \`ISSUE-005\`, \`PR-005\`, \`MEETING-002\`: Issue closed and implementing PR merged. Records agree.
+  - Caveat (\`ISSUE-005\`, \`PR-005\`, \`MEETING-002\`): Deployment: not evidenced in these records, so not claimed.
+
+## Open work
+
+- \`ISSUE-007\` (issue, open, 25 Mar 2026, Rohan): Order confirmation emails
+- \`TASK-007\` (task, in_progress, 26 Mar 2026, Kavya): Order confirmation emails
+- \`ISSUE-009\` (issue, open, 2 Apr 2026, Kavya): Stripe webhook handling
+- \`TASK-010\` (task, open, 8 Apr 2026, Rohan): Provision webhook signing secret
+- \`PR-008\` (pull request, draft, 9 Apr 2026, Kavya): Stripe webhook handler (work in progress)
+- \`TASK-009\` (task, blocked, 10 Apr 2026, Kavya): Finish webhook retries (blocked by \`TASK-010\`)
+
+## Evidence index
+
+| Ref | Type | Title | Status | Owner | Date |
+| --- | --- | --- | --- | --- | --- |
+| \`COMMIT-005\` | commit | Delete Elasticsearch indexing module | no status | Arjun | 19 Mar 2026 |
+| \`DOC-001\` | document | Architecture overview | published | Meera | 15 Jan 2026 |
+| \`ISSUE-005\` | issue | Remove Elasticsearch dependency | closed | Arjun | 12 Mar 2026 |
+| \`ISSUE-007\` | issue | Order confirmation emails | open | Rohan | 25 Mar 2026 |
+| \`ISSUE-009\` | issue | Stripe webhook handling | open | Kavya | 2 Apr 2026 |
+| \`MEETING-002\` | meeting | Search stack review | no status | Arjun | 10 Mar 2026 |
+| \`PR-005\` | pull request | Remove Elasticsearch client and index jobs | merged | Arjun | 20 Mar 2026 |
+| \`PR-008\` | pull request | Stripe webhook handler (work in progress) | draft | Kavya | 9 Apr 2026 |
+| \`TASK-007\` | task | Order confirmation emails | in_progress | Kavya | 26 Mar 2026 |
+| \`TASK-009\` | task | Finish webhook retries | blocked | Kavya | 10 Apr 2026 |
+| \`TASK-010\` | task | Provision webhook signing secret | open | Rohan | 8 Apr 2026 |
+"
+`;

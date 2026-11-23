@@ -1,42 +1,20 @@
 [
   {
-    "id": "PR-003",
-    "title": "Lazy load images",
-    "description": "Adds native lazy loading and responsive image sizes to the product grid. Closes ISSUE-001.",
-    "state": "merged",
-    "author": "Ravi",
-    "created_at": "2026-01-16",
-    "merged_at": "2026-01-19",
-    "related": ["ISSUE-001"]
-  },
-  {
     "id": "PR-005",
-    "title": "Remove Elasticsearch",
-    "description": "Removes the Elasticsearch client from the API and deletes the index jobs. Product search now runs against Postgres full-text. See ISSUE-005.",
+    "title": "Remove Elasticsearch client and index jobs",
+    "description": "Merged. Removes Elasticsearch from the codebase.",
     "state": "merged",
-    "author": "Asha",
-    "created_at": "2026-03-11",
-    "merged_at": "2026-03-15",
-    "related": ["ISSUE-005", "COMMIT-005"]
+    "author": "Arjun",
+    "created_at": "2026-03-20",
+    "related": ["ISSUE-005"]
   },
   {
     "id": "PR-008",
-    "title": "Stripe webhook handler",
-    "description": "WIP: webhook handler skeleton. Also updates payment validation.",
-    "state": "open",
-    "author": "Meera",
-    "created_at": "2026-03-21",
-    "merged_at": null,
-    "related": ["ISSUE-009", "COMMIT-008", "COMMIT-009"]
-  },
-  {
-    "id": "PR-010",
-    "title": "Footer links",
-    "description": "Points the footer at the current help centre and status page. Closes ISSUE-011.",
-    "state": "merged",
-    "author": "Ravi",
-    "created_at": "2026-03-23",
-    "merged_at": "2026-03-24",
-    "related": ["ISSUE-011"]
+    "title": "Stripe webhook handler (work in progress)",
+    "description": "Adds the webhook endpoint and updates payment validation logic.",
+    "state": "draft",
+    "author": "Kavya",
+    "created_at": "2026-04-09",
+    "related": ["ISSUE-009"]
   }
 ]

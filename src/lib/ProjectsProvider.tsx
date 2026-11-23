@@ -61,10 +61,33 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
     }
   }, [workspaceId, snapshotKey, reloadToken])
 
+  // Keep the current list while refetching so renames do not blank the switcher
+  // and breadcrumb for a moment.
   const refresh = useCallback(() => {
-    setSnapshot((current) => ({ ...current, key: null, error: null }))
+    setSnapshot((current) => ({ ...current, error: null }))
     setReloadToken((token) => token + 1)
   }, [])
+
+  // Stable identity: effects that sync the URL project into the switcher depend on it.
+  const setActiveProjectId = useCallback((projectId: string) => setSelectedId(projectId), [])
+
+  const patchProject = useCallback(
+    (patch: { id: string; name?: string; description?: string | null }) => {
+      setSnapshot((current) => ({
+        ...current,
+        projects: current.projects.map((project) =>
+          project.id === patch.id
+            ? {
+                ...project,
+                ...(patch.name !== undefined ? { name: patch.name } : {}),
+                ...(patch.description !== undefined ? { description: patch.description } : {}),
+              }
+            : project,
+        ),
+      }))
+    },
+    [],
+  )
 
   const projects = useMemo(
     () => (snapshotKey && snapshot.key === snapshotKey ? snapshot.projects : []),
@@ -92,7 +115,8 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
       projects,
       activeProject,
       activeProjectId,
-      setActiveProjectId: (projectId: string) => setSelectedId(projectId),
+      setActiveProjectId,
+      patchProject,
       loading: workspaceLoading || (Boolean(snapshotKey) && snapshot.key !== snapshotKey),
       error: snapshotKey && snapshot.key === snapshotKey ? snapshot.error : null,
       refresh,
@@ -106,6 +130,8 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
       snapshot.key,
       snapshot.error,
       refresh,
+      patchProject,
+      setActiveProjectId,
     ],
   )
 

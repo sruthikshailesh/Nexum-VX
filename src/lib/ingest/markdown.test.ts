@@ -12,31 +12,31 @@ describe('parseMarkdown', () => {
     const result = parseMarkdown(sample('architecture.md'), 'architecture.md')
 
     expect(result.errors).toEqual([])
-    expect(result.records).toHaveLength(2)
-    expect(result.records.map((record) => record.ref_id)).toEqual(['ARCH-001', 'ARCH-002'])
+    expect(result.records).toHaveLength(1)
+    expect(result.records.map((record) => record.ref_id)).toEqual(['DOC-001'])
 
     const [architecture] = result.records
 
     expect(architecture.type).toBe('document')
-    expect(architecture.title).toBe('System Architecture')
+    expect(architecture.title).toBe('Architecture overview')
     expect(architecture.status).toBe('published')
-    expect(architecture.owner).toBe('Asha')
-    expect(architecture.occurred_at).toBe('2026-01-10T00:00:00.000Z')
+    expect(architecture.owner).toBe('Meera')
+    expect(architecture.occurred_at).toBe('2026-01-15T00:00:00.000Z')
     expect(architecture.body).toContain('Elasticsearch is part of the architecture')
     expect(architecture.body).not.toContain('Status:')
-    expect(architecture.metadata.related).toContain('ARCH-002')
+    expect(architecture.metadata.related).toEqual([])
     expect(result.warnings).toEqual([])
   })
 
   it('keeps refs from meeting bodies as related records', () => {
     const result = parseMarkdown(sample('meetings.md'), 'meetings.md')
 
-    expect(result.records).toHaveLength(3)
+    expect(result.records).toHaveLength(1)
 
     const costReview = result.records.find((record) => record.ref_id === 'MEETING-002')
 
     expect(costReview?.type).toBe('meeting')
-    expect(costReview?.metadata.related).toContain('ISSUE-005')
+    expect(costReview?.metadata.related).toEqual([])
   })
 
   it('treats a file without ref headings as one derived record', () => {
