@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, ChevronUp, Plus, Settings as SettingsIcon } from 'lucide-react'
+import { useOverlayLayer } from '@/hooks/useOverlayLayer'
 import { useToast } from '@/hooks/useToast'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { useProjects } from '@/hooks/useProjects'
@@ -33,6 +34,8 @@ export function WorkspaceSwitcher({ collapsed }: WorkspaceSwitcherProps) {
 
   const containerRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const isTopLayer = useOverlayLayer(open)
 
   // Load conflict flags when menu opens.
   useEffect(() => {
@@ -95,7 +98,10 @@ export function WorkspaceSwitcher({ collapsed }: WorkspaceSwitcherProps) {
 
     const handler = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Escape closes only the topmost overlay, then focus returns to the trigger.
+        if (!isTopLayer()) return
         setOpen(false)
+        triggerRef.current?.focus()
         return
       }
 
@@ -139,7 +145,7 @@ export function WorkspaceSwitcher({ collapsed }: WorkspaceSwitcherProps) {
 
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [open, highlighted, workspaces, navigate, handleSwitch])
+  }, [open, highlighted, workspaces, navigate, handleSwitch, isTopLayer])
 
   const handleCreate = async () => {
     if (!newName.trim()) return
@@ -165,6 +171,7 @@ export function WorkspaceSwitcher({ collapsed }: WorkspaceSwitcherProps) {
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
@@ -183,7 +190,7 @@ export function WorkspaceSwitcher({ collapsed }: WorkspaceSwitcherProps) {
               <span className="block truncate text-sm font-medium text-text">
                 {workspace?.name ?? 'Workspace'}
               </span>
-              <span className="block truncate text-[10px] text-text-faint">
+              <span className="block truncate text-micro text-text-faint">
                 {workspace?.kind === 'team' ? 'Team workspace' : 'Personal workspace'}
               </span>
             </span>
@@ -203,9 +210,9 @@ export function WorkspaceSwitcher({ collapsed }: WorkspaceSwitcherProps) {
           ref={menuRef}
           role="menu"
           aria-label="Switch workspace"
-          className="absolute bottom-full left-0 z-dropdown mb-2 max-h-[60vh] w-[264px] overflow-y-auto rounded-md border border-border-strong bg-surface-3 p-2 shadow-e2"
+          className="absolute bottom-full left-0 z-dropdown mb-2 max-h-[60vh] w-[264px] origin-bottom animate-pop-in overflow-y-auto rounded-md border border-border-strong bg-surface-3 p-2 shadow-e2"
         >
-          <p className="eyebrow px-2 py-1.5">Switch workspace</p>
+          <p className="eyebrow px-2 py-1.5 text-text-muted">Switch workspace</p>
           <div className="space-y-0.5">
             {workspaces.map((entry, index) => {
               const isCurrent = entry.id === workspace?.id
@@ -220,7 +227,7 @@ export function WorkspaceSwitcher({ collapsed }: WorkspaceSwitcherProps) {
                   className={cn(
                     'flex w-full items-center gap-2.5 rounded-sm px-2 py-2 text-left text-sm transition-colors duration-120',
                     highlighted === index
-                      ? 'bg-primary-soft text-text'
+                      ? 'bg-primary-fill text-text'
                       : 'text-text-muted hover:bg-surface-2 hover:text-text',
                   )}
                 >

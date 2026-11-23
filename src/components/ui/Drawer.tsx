@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlayStack'
 import { cn } from '@/lib/utils'
 
 const FOCUSABLE =
@@ -41,6 +42,7 @@ export function Drawer({
     const panel = panelRef.current
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const overlayId = pushOverlay()
     const focusable = () =>
       panel ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)) : []
 
@@ -48,6 +50,9 @@ export function Drawer({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (!isTopOverlay(overlayId)) {
+          return
+        }
         event.preventDefault()
         onCloseRef.current()
         return
@@ -76,6 +81,7 @@ export function Drawer({
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
+      popOverlay(overlayId)
       document.body.style.overflow = previousOverflow
       previouslyFocused?.focus()
     }

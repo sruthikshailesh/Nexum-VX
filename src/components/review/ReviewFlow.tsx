@@ -416,8 +416,8 @@ export function ReviewDialogs({ flow }: { flow: ReviewFlow }) {
             )}
           </div>
 
-          <div className="space-y-2 rounded-lg border border-primary-border bg-primary-soft p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+          <div className="space-y-2 rounded-lg border border-primary-border bg-primary-fill p-3">
+            <p className="text-micro font-semibold uppercase tracking-wider text-primary">
               Preview
             </p>
             <div className="flex flex-wrap items-center gap-2">

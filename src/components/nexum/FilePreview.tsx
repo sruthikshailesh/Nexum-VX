@@ -184,7 +184,7 @@ export function FilePreview({ fileName, text, parse, existingCount }: FilePrevie
           <FileText aria-hidden className="h-4 w-4 shrink-0 text-muted" />
           <p className="truncate text-sm font-medium text-text">{fileName}</p>
         </div>
-        <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-muted">
+        <span className="shrink-0 text-micro font-medium uppercase tracking-wider text-muted">
           Preview
         </span>
       </div>

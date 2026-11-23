@@ -71,6 +71,79 @@ export function buildHandover(input: GenerationInput): GeneratedDocument {
 
   lines.push('', section('Snapshot', snapshot))
 
+  // Decisions ---------------------------------------------------------------
+  const acceptedDecided = input.decisions.filter(
+    (decision) => decision.status === 'accepted' && decision.kind === 'decided',
+  )
+  const openDecisions = input.decisions.filter((decision) => decision.kind === 'open')
+  const supersededDecisions = input.decisions.filter(
+    (decision) => decision.status === 'superseded',
+  )
+
+  const decisionLines: string[] = []
+
+  for (const decision of acceptedDecided) {
+    decisionLines.push(`### ${decision.title}`)
+    if (decision.decidedAt) {
+      decisionLines.push(`Decided ${formatOutputDate(decision.decidedAt)}.`)
+    }
+    if (decision.owner) {
+      decisionLines.push(`Recorded by ${decision.owner}.`)
+    }
+    for (const source of decision.sources) {
+      if (source.excerpt?.trim()) {
+        decisionLines.push(`> ${source.excerpt.trim()} (${source.refId})`)
+      } else {
+        decisionLines.push(`(${source.refId})`)
+      }
+    }
+    decisionLines.push(
+      decision.rationale?.trim()
+        ? `Rationale: ${decision.rationale.trim()}`
+        : 'Rationale: not recorded in the records',
+    )
+    if (decision.implementation.length > 0) {
+      decisionLines.push(
+        `Merged code recorded: ${decision.implementation.map((item) => item.refId).join(', ')}`,
+      )
+    }
+    decisionLines.push('Note: merged code is not evidence of deployment.')
+    if (decision.relatedFindingTitles.length > 0) {
+      decisionLines.push(`Related findings: ${decision.relatedFindingTitles.join(', ')}`)
+    }
+    decisionLines.push('')
+  }
+
+  if (openDecisions.length > 0) {
+    decisionLines.push('Open questions:')
+    for (const decision of openDecisions) {
+      decisionLines.push(
+        `- ${decision.title}: Not decided in the records. Ask ${decision.owner ?? 'a project owner'}.`,
+      )
+    }
+    decisionLines.push('')
+  }
+
+  if (supersededDecisions.length > 0) {
+    decisionLines.push('Superseded:')
+    for (const decision of supersededDecisions) {
+      decisionLines.push(
+        `- ${decision.title} (replaced by ${decision.supersededByTitle ?? 'another decision'}).`,
+      )
+    }
+    decisionLines.push('')
+  }
+
+  while (decisionLines.length > 0 && decisionLines[decisionLines.length - 1] === '') {
+    decisionLines.pop()
+  }
+
+  if (decisionLines.length === 0) {
+    decisionLines.push('None')
+  }
+
+  lines.push('', section('Decisions', decisionLines))
+
   // 3. Needs attention ------------------------------------------------------
   const conflicts = findingsByState(findings, 'conflicting')
   const attention =

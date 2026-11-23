@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { KnowledgeField } from '@/components/auth/KnowledgeField'
 import { Logo } from '@/components/brand/Logo'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
@@ -10,25 +10,73 @@ const STATEMENT_INTERVAL = 4000
 const TICKER_INTERVAL = 3000
 
 function WorkflowStrip() {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const nodeRefs = useRef<Array<HTMLDivElement | null>>([])
+  const reducedMotion = usePrefersReducedMotion()
+  const [centers, setCenters] = useState<number[]>([])
+  const [active, setActive] = useState(0)
+
+  const measure = () => {
+    const container = containerRef.current
+    if (!container) return
+    const rect = container.getBoundingClientRect()
+    const next = nodeRefs.current.map((node) => {
+      if (!node) return 0
+      const r = node.getBoundingClientRect()
+      return r.left + r.width / 2 - rect.left
+    })
+    setCenters(next)
+  }
+
+  useEffect(() => {
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  useEffect(() => {
+    if (reducedMotion) return
+    const timer = window.setInterval(() => {
+      setActive((current) => (current + 1) % brand.workflow.length)
+    }, 1200)
+    return () => window.clearInterval(timer)
+  }, [reducedMotion])
+
+  const pulseLeft =
+    centers.length > 0 ? centers[Math.min(active, centers.length - 1)] : 0
+
   return (
     <div>
-      <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-muted">
+      <p className="mb-3 text-micro font-medium uppercase tracking-[0.22em] text-muted">
         Workflow
       </p>
-      <div className="relative flex items-start justify-between gap-2">
-        <div aria-hidden className="absolute left-2 right-2 top-[5px] h-px bg-border" />
-        <div
-          aria-hidden
-          className="absolute top-[5px] h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 animate-workflow-pulse rounded-full bg-primary shadow-glow-primary motion-reduce:hidden"
-        />
+      <div ref={containerRef} className="relative flex items-start justify-between gap-2">
+        <div aria-hidden className="absolute left-0 right-0 top-[5px] h-px bg-border" />
+        {centers.length > 0 && !reducedMotion && (
+          <div
+            aria-hidden
+            className="absolute top-[5px] h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-glow-primary transition-[left] duration-700 ease-out motion-reduce:hidden"
+            style={{ left: `${pulseLeft}px` }}
+          />
+        )}
         {brand.workflow.map((label, index) => (
-          <div key={label} className="relative flex flex-1 flex-col items-center gap-2">
+          <div
+            key={label}
+            ref={(node) => {
+              nodeRefs.current[index] = node
+            }}
+            className="relative flex flex-1 flex-col items-center gap-2"
+          >
             <span
               aria-hidden
-              className="h-2.5 w-2.5 animate-workflow-node rounded-full border border-border bg-surface"
-              style={{ animationDelay: `${index * 1.2}s` }}
+              className={cn(
+                'h-2.5 w-2.5 rounded-full border transition-colors duration-300',
+                active === index
+                  ? 'border-accent bg-accent shadow-glow-primary'
+                  : 'border-border bg-surface',
+              )}
             />
-            <span className="text-center font-mono text-[9px] uppercase leading-tight tracking-[0.1em] text-muted">
+            <span className="text-center font-mono text-nano uppercase leading-tight tracking-[0.1em] text-muted">
               {label}
             </span>
           </div>
@@ -108,11 +156,11 @@ function EvidenceTicker({ reducedMotion }: { reducedMotion: boolean }) {
     >
       <div key={state} className="flex w-full animate-slide-fade items-center gap-2.5 px-4">
         <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', meta.dotClassName)} />
-        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-text">
+        <span className="shrink-0 font-mono text-micro uppercase tracking-[0.18em] text-text">
           {meta.label}
         </span>
         <span aria-hidden className="h-3 w-px shrink-0 bg-border" />
-        <span className="truncate text-xs text-muted">{meta.description}</span>
+        <span className="truncate text-xs text-text">{meta.description}</span>
       </div>
     </div>
   )

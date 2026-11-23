@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Textarea } from '@/components/ui/Textarea'
+import { useOverlayLayer } from '@/hooks/useOverlayLayer'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { deleteProject, updateProject } from '@/lib/api/projects'
@@ -67,6 +68,8 @@ export function ProjectHeader({
   const [resetting, setResetting] = useState(false)
 
   const menuRef = useRef<HTMLDivElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
+  const isTopLayer = useOverlayLayer(menuOpen)
 
   useEffect(() => {
     if (!menuOpen) {
@@ -80,9 +83,9 @@ export function ProjectHeader({
     }
 
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-      }
+      if (event.key !== 'Escape' || !isTopLayer()) return
+      setMenuOpen(false)
+      menuTriggerRef.current?.focus()
     }
 
     document.addEventListener('mousedown', handlePointer)
@@ -92,7 +95,7 @@ export function ProjectHeader({
       document.removeEventListener('mousedown', handlePointer)
       document.removeEventListener('keydown', handleKey)
     }
-  }, [menuOpen])
+  }, [menuOpen, isTopLayer])
 
   const openRename = () => {
     setName(project.name)
@@ -245,7 +248,7 @@ export function ProjectHeader({
               {project.name}
             </h1>
             {isDemo && (
-              <span className="inline-flex shrink-0 items-center rounded-full border border-primary-border bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+              <span className="inline-flex shrink-0 items-center rounded-full border border-primary-border bg-primary-fill px-2.5 py-0.5 text-xs font-medium text-primary">
                 Demo project
               </span>
             )}
@@ -296,6 +299,7 @@ export function ProjectHeader({
 
           <div ref={menuRef} className="relative">
             <Button
+              ref={menuTriggerRef}
               variant="secondary"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
@@ -310,7 +314,7 @@ export function ProjectHeader({
               <div
                 role="menu"
                 aria-label="Project actions"
-                className="absolute right-0 z-dropdown mt-1 w-52 overflow-hidden rounded-lg border border-border bg-surface shadow-xl"
+                className="absolute right-0 z-dropdown mt-1 w-52 origin-top-right animate-pop-in overflow-hidden rounded-lg border border-border bg-surface shadow-e2"
               >
                 <button
                   type="button"

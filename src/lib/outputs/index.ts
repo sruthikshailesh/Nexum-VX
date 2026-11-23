@@ -19,6 +19,7 @@ export {
 } from './shared'
 export type {
   GenerationInput,
+  OutputDecision,
   GeneratedDocument,
   OutputEvidence,
   OutputKind,

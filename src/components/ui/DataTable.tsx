@@ -178,7 +178,7 @@ export function DataTable<T>({
                     className={cn(
                       'group transition-colors duration-120',
                       onRowClick && 'cursor-pointer',
-                      selected ? 'bg-primary-soft' : 'hover:bg-surface-2',
+                      selected ? 'bg-primary-fill' : 'hover:bg-surface-2',
                     )}
                   >
                     {columns.map((column, index) => {

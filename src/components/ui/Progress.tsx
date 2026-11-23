@@ -25,10 +25,13 @@ export function Progress({ value, max = 100, label, tone = 'primary', className 
       aria-valuenow={Math.round(clamped)}
       aria-valuemin={0}
       aria-valuemax={max}
-      className={cn('h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}
+      className={cn('flex h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}
     >
       <span
-        className={cn('block h-full rounded-full transition-[width] duration-280 ease-nexum', TONE_CLASSES[tone])}
+        className={cn(
+          'motion-grow block h-full rounded-full transition-[width] duration-280 ease-nexum',
+          TONE_CLASSES[tone],
+        )}
         style={{ width: `${percent}%` }}
       />
     </div>

@@ -250,7 +250,7 @@ export function RecordsTab({
             className={cn(
               'rounded-full border px-2.5 py-1 text-xs transition-colors',
               types.length === 0
-                ? 'border-primary-border bg-primary-soft text-primary'
+                ? 'border-primary-border bg-primary-fill text-primary'
                 : 'border-border text-muted hover:text-text',
             )}
           >
@@ -269,13 +269,13 @@ export function RecordsTab({
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors',
                   selected
-                    ? 'border-primary-border bg-primary-soft text-primary'
+                    ? 'border-primary-border bg-primary-fill text-primary'
                     : 'border-border text-muted hover:text-text',
                 )}
               >
                 <Icon aria-hidden className="h-3 w-3" />
                 {recordTypes[type].label}
-                <span className="tabular-nums text-[10px]">
+                <span className="tabular-nums text-micro">
                   {typeCounts ? typeCounts[type] : ''}
                 </span>
               </button>
@@ -325,7 +325,7 @@ export function RecordsTab({
           <div className="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm" aria-label="Project records">
               <thead className="sticky top-0 z-sticky bg-surface">
-                <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted">
+                <tr className="border-b border-border text-micro uppercase tracking-wider text-muted">
                   <th scope="col" className={cn(cellPadding, 'text-left font-medium')}>
                     Ref
                   </th>

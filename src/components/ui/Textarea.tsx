@@ -35,7 +35,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
           'focus:outline-none focus:shadow-[0_0_0_3px_var(--primary-soft)] focus-visible:outline-none',
           error
             ? 'border-evidence-conflicting focus:border-evidence-conflicting'
-            : 'border-border focus:border-primary',
+            : 'border-border-field focus:border-primary',
           className,
         )}
         {...props}

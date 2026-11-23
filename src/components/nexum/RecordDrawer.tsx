@@ -5,6 +5,7 @@ import { LinkedText } from '@/components/nexum/LinkedText'
 import { RecordChip } from '@/components/nexum/RecordChip'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatDate } from '@/lib/format'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlayStack'
 import { recordTypes } from '@/lib/record-types'
 import type { RecordDetail } from '@/types/records'
 
@@ -39,6 +40,7 @@ export function RecordDrawer({
     const panel = panelRef.current
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const overlayId = pushOverlay()
 
     const focusable = () =>
       panel ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)) : []
@@ -47,6 +49,9 @@ export function RecordDrawer({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (!isTopOverlay(overlayId)) {
+          return
+        }
         event.preventDefault()
         onClose()
         return
@@ -81,6 +86,7 @@ export function RecordDrawer({
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
+      popOverlay(overlayId)
       document.body.style.overflow = previousOverflow
       previouslyFocused?.focus()
     }
@@ -114,7 +120,7 @@ export function RecordDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-border bg-surface"
+        className="absolute inset-y-0 right-0 flex w-full max-w-md animate-drawer-in-right flex-col border-l border-border bg-surface"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border p-5">
           <div className="min-w-0">
@@ -185,7 +191,7 @@ export function RecordDrawer({
                   <p className="text-xs font-medium uppercase tracking-wider text-muted">
                     Metadata
                   </p>
-                  <pre className="overflow-x-auto rounded-lg border border-border bg-bg p-3 font-mono text-[11px] leading-relaxed text-muted">
+                  <pre className="overflow-x-auto rounded-lg border border-border bg-bg p-3 font-mono text-fine leading-relaxed text-muted">
                     {JSON.stringify(Object.fromEntries(metadataEntries), null, 2)}
                   </pre>
                 </div>

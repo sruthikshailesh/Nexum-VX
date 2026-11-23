@@ -1,5 +1,6 @@
 import { RecordChip } from '@/components/nexum/RecordChip'
 import { formatDate } from '@/lib/format'
+import { staggerStyle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import type { RecordType } from '@/types/database'
 
@@ -36,9 +37,9 @@ export function Timeline({
   }
 
   return (
-    <ol className={cn('relative space-y-4 border-l border-border pl-4', className)}>
-      {ordered.map((item) => (
-        <li key={item.refId} className="relative">
+    <ol className={cn('motion-stagger relative space-y-4 border-l border-border pl-4', className)}>
+      {ordered.map((item, index) => (
+        <li key={item.refId} className="relative" style={staggerStyle(index)}>
           <span
             aria-hidden
             className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full border border-bg bg-primary"

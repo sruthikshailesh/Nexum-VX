@@ -113,6 +113,7 @@ export function demoInput(overrides: Partial<GenerationInput> = {}): GenerationI
     pendingCount: 0,
     pendingTitles: [],
     rejectedCount: 0,
+    decisions: [],
     ...overrides,
   }
 }

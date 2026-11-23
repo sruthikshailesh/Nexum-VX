@@ -14,6 +14,7 @@ import { useWorkspace } from '@/hooks/useWorkspace'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { searchProjects, searchRecords, type SearchRecordResult } from '@/lib/api/search'
 import { navItems } from '@/lib/navigation'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlayStack'
 import { pushRecent, readRecent } from '@/lib/recent'
 import { Kbd } from '@/components/ui/Kbd'
 import { cn } from '@/lib/utils'
@@ -67,7 +68,7 @@ function Highlighted({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, index)}
-      <mark className="rounded-sm bg-primary-soft px-0.5 text-text">
+      <mark className="rounded-sm bg-primary-fill px-0.5 text-text">
         {text.slice(index, index + query.length)}
       </mark>
       {text.slice(index + query.length)}
@@ -81,7 +82,7 @@ function IconTile({ icon: Icon, active }: { icon: LucideIcon; active: boolean })
       className={cn(
         'flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border transition-colors duration-120',
         active
-          ? 'border-primary-border bg-primary-soft text-primary'
+          ? 'border-primary-border bg-primary-fill text-primary'
           : 'border-border bg-surface-2 text-text-faint',
       )}
     >
@@ -115,8 +116,13 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const error = current ? snapshot.error : null
   const loading = Boolean(trimmed) && !current
 
+  const overlayRef = useRef<string | null>(null)
+
   useEffect(() => {
     inputRef.current?.focus()
+    const id = pushOverlay()
+    overlayRef.current = id
+    return () => popOverlay(id)
   }, [])
 
   // Debounced remote search for projects and records.
@@ -250,6 +256,9 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault()
+      if (overlayRef.current && !isTopOverlay(overlayRef.current)) {
+        return
+      }
       onClose()
       return
     }
@@ -301,7 +310,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             className="h-12 w-full bg-transparent text-sm text-text placeholder:text-text-faint focus:outline-none"
           />
           {loading && (
-            <span className="shrink-0 text-[10px] uppercase tracking-wide text-text-faint">
+            <span className="shrink-0 text-micro uppercase tracking-wide text-text-faint">
               Searching
             </span>
           )}
@@ -332,7 +341,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                   onMouseEnter={() => setHighlighted(index)}
                   className={cn(
                     'flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-left text-sm transition-colors duration-120',
-                    active ? 'bg-primary-soft text-text' : 'text-text-muted hover:bg-surface-3',
+                    active ? 'bg-primary-fill text-text' : 'text-text-muted hover:bg-surface-3',
                   )}
                 >
                   <IconTile icon={Icon} active={active} />
@@ -340,7 +349,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                     <Highlighted text={item.label} query={trimmed} />
                   </span>
                   {item.hint && (
-                    <span className="shrink-0 truncate text-[10px] text-text-faint">
+                    <span className="shrink-0 truncate text-micro text-text-faint">
                       {item.hint}
                     </span>
                   )}
@@ -351,7 +360,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
           })}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2 text-[10px] text-text-faint">
+        <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2 text-micro text-text-faint">
           <span className="flex items-center gap-1.5">
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd>

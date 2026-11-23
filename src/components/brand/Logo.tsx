@@ -10,9 +10,9 @@ interface LogoProps {
 }
 
 const SIZES: Record<LogoSize, { mark: number; wordmark: string; caption: string; gap: string }> = {
-  sm: { mark: 28, wordmark: 'text-xs', caption: 'text-[9px]', gap: 'gap-2.5' },
-  md: { mark: 36, wordmark: 'text-sm', caption: 'text-[10px]', gap: 'gap-3' },
-  lg: { mark: 48, wordmark: 'text-lg', caption: 'text-[11px]', gap: 'gap-3.5' },
+  sm: { mark: 28, wordmark: 'text-xs', caption: 'text-nano', gap: 'gap-2.5' },
+  md: { mark: 36, wordmark: 'text-sm', caption: 'text-micro', gap: 'gap-3' },
+  lg: { mark: 48, wordmark: 'text-lg', caption: 'text-fine', gap: 'gap-3.5' },
 }
 
 /**

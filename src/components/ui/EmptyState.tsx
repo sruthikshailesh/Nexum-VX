@@ -1,4 +1,5 @@
-import type { ComponentType, ReactNode } from 'react'
+import { type ComponentType, type ReactNode } from 'react'
+import { AmbientField } from '@/components/brand/AmbientField'
 import { Illustration, type IllustrationName } from '@/components/ui/illustrations'
 import { cn } from '@/lib/utils'
 
@@ -23,26 +24,29 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center',
+        'relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center',
         className,
       )}
     >
-      {illustration ? (
-        <div className="text-primary opacity-80">
-          <Illustration name={illustration} />
+      <AmbientField intensity="low" mask="radial" className="opacity-60" />
+      <div className="relative z-10 flex flex-col items-center gap-3">
+        {illustration ? (
+          <div className="text-primary opacity-80">
+            <Illustration name={illustration} />
+          </div>
+        ) : Icon ? (
+          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-2 text-text-faint">
+            <Icon className="h-5 w-5" />
+          </div>
+        ) : null}
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-text">{title}</p>
+          {description && (
+            <p className="mx-auto max-w-sm text-sm text-text-muted">{description}</p>
+          )}
         </div>
-      ) : Icon ? (
-        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-2 text-text-faint">
-          <Icon className="h-5 w-5" />
-        </div>
-      ) : null}
-      <div className="space-y-1">
-        <p className="text-sm font-medium text-text">{title}</p>
-        {description && (
-          <p className="mx-auto max-w-sm text-sm text-text-muted">{description}</p>
-        )}
+        {action}
       </div>
-      {action}
     </div>
   )
 }

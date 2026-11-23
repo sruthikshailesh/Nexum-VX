@@ -63,7 +63,7 @@ export function ReviewControls({
 
 function Kbd({ children }: { children: string }) {
   return (
-    <kbd className="ml-0.5 rounded border border-border bg-bg px-1 font-mono text-[10px] leading-4 text-muted">
+    <kbd className="ml-0.5 rounded border border-border bg-bg px-1 font-mono text-micro leading-4 text-muted">
       {children}
     </kbd>
   )

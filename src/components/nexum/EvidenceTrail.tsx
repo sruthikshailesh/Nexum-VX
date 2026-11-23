@@ -39,7 +39,7 @@ export function EvidenceTrail({ nodes, onOpen, className }: EvidenceTrailProps) 
             role="listitem"
             className="min-w-0 flex-1 rounded-lg border border-border bg-surface p-3"
           >
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted">
+            <p className="text-micro font-medium uppercase tracking-wider text-muted">
               {node.label}
             </p>
             <div className="mt-1.5">

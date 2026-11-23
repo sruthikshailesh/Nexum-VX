@@ -16,16 +16,18 @@ must use the mapped utilities, never a hex value.
 | `--surface` | `#24252B` | Cards, panels |
 | `--surface-2` | `#2C2D34` | Raised rows, subtle fills |
 | `--surface-3` | `#33353D` | Menus, popovers, toasts |
-| `--border` | `rgba(255,255,255,0.07)` | Default hairlines |
-| `--border-strong` | `rgba(255,255,255,0.12)` | Menus, inputs, emphasis |
+| `--border` | `rgba(255,255,255,0.07)` | Default hairlines, card edges |
+| `--border-strong` | `rgba(255,255,255,0.12)` | Menu and popover edges |
+| `--border-field` | `#7B7B87` | Form controls — the only boundary of a recessed field |
 | `--text` | `#ECEAF0` | Primary text |
-| `--text-muted` | `#9A98A6` | Secondary text |
-| `--text-faint` | `#6F6D7B` | Eyebrows, meta, placeholders |
-| `--primary` | `#8E7CA8` | Every interactive and active element |
-| `--primary-hover` | `#A18FBB` | Hover |
-| `--primary-press` | `#7C6B96` | Pressed |
-| `--primary-soft` | `rgba(142,124,168,0.14)` | Active fills, selection |
-| `--primary-border` | `rgba(142,124,168,0.35)` | Focus and active borders |
+| `--text-muted` | `#A3A1AD` | Secondary text |
+| `--text-faint` | `#9795A1` | Eyebrows, meta, placeholders |
+| `--primary` | `#A090B8` | Every interactive and active element |
+| `--primary-hover` | `#B1A2C8` | Hover |
+| `--primary-press` | `#8E7CA8` | Pressed |
+| `--primary-soft` | `rgba(160,144,184,0.14)` | Glows, halos, selection, focus halo |
+| `--primary-fill` | `rgba(54,44,70,0.7)` | Tinted active fills that carry text (nav, tabs, chips, selected rows) |
+| `--primary-border` | `rgba(160,144,184,0.5)` | Focus and active borders |
 | `--gold` | `#B49A67` | The highlight of the moment |
 
 Evidence colours are reserved for evidence meaning and nothing else:
@@ -34,10 +36,55 @@ Evidence colours are reserved for evidence meaning and nothing else:
 | --- | --- | --- |
 | Verified | `--verified` `#6FA88A` | Supported by consistent evidence |
 | Partially verified | `--partial` `#C9A961` | Some evidence exists. Completion is unconfirmed |
-| Conflicting | `--conflicting` `#C47A7A` | Sources disagree, or an older record is outdated |
-| Unknown | `--unknown` `#8A8D99` | No evidence found. Absence is not proof |
+| Conflicting | `--conflicting` `#D18C8C` | Sources disagree, or an older record is outdated |
+| Unknown | `--unknown` `#969AA6` | No evidence found. Absence is not proof |
 
-Each state also exposes `-soft` (14%) and `-border` (35%) variants.
+Each state also exposes a `-soft` fill and a `-border` variant. Soft fills are
+*tinted dark* (`rgba` of a dark hue at 60–70%), not light washes: on a dark canvas a
+lighter tint raises the background luminance under the label and drops the label's
+contrast. Tinted dark keeps the hue readable while the label stays at AA.
+
+### Contrast audit
+
+`npm run check:contrast` (`scripts/contrast-check.ts`) reads `src/styles/tokens.css`,
+composites every soft colour over each surface exactly as the browser does and asserts
+WCAG AA: **4.5:1** for normal text, **3:1** for large text, focus rings and form-field
+boundaries. Pairs actually used by the UI are enumerated in the script, so a token can
+only regress by failing a pair the product really renders.
+
+What UI-4c changed, and why (all minimal, all measured):
+
+| Token | Before | After | Reason |
+| --- | --- | --- | --- |
+| `--text-muted` | `#9A98A6` | `#A3A1AD` | 4.32:1 on `--surface-3` (menus, toasts) → 4.81:1 |
+| `--text-faint` | `#6F6D7B` | `#9795A1` | 3.00:1 on cards → 5.19:1. Faint is only placed on `--bg` and `--surface`; the two places it sat on `--surface-3` (the workspace menu eyebrow and the Select empty option) now use muted |
+| `--primary` | `#8E7CA8` | `#A090B8` | 4.12:1 as link/label text on cards → 5.22:1; the primary *fill* now carries canvas-coloured labels at 5.82:1 |
+| `--primary-hover` | `#A18FBB` | `#B1A2C8` | stays lighter than the new base; label 7.19:1 |
+| `--primary-press` | `#7C6B96` | `#8E7CA8` | label on pressed fill was 3.57:1 → 4.54:1 |
+| `--primary-fill` (new) | — (fills used the 14% wash) | `rgba(54,44,70,0.7)` | a text-bearing wash of `#8E7CA8` left the active-nav label at 4.19:1 on cards; the tinted dark fill gives 4.54:1 on raised rows and 4.70:1 on the sidebar. `--primary-soft` stays a light wash for glows, halos and `::selection`, which carry no text of their own |
+| `--conflicting` | `#C47A7A` | `#D18C8C` | 4.19:1 on raised rows → 5.12:1 |
+| `--unknown` | `#8A8D99` | `#969AA6` | 4.15:1 on raised rows → 4.88:1 |
+| `--gold`, `--partial`, `--verified` | unchanged | unchanged | already ≥5.06:1 on every surface and ≥4.72:1 on their own soft fills |
+| `--border-field` | — (used `--border`) | `#7B7B87` | a recessed input's border is its only boundary: 1.35:1 → 4.07:1 on the canvas, 3.28:1 on raised cards. Decorative card hairlines keep `--border` |
+
+Soft fills were darkened rather than the labels being pushed to near-white, so the
+state colours keep their hues and the hierarchy between muted and faint text survives.
+
+Rules that keep the audit green:
+
+- Faint text never sits on `--surface-3`.
+- Soft fills (`primary`, `gold`, evidence) appear on the canvas, cards and raised rows,
+  never on `--surface-3`.
+- Form controls use `border-border-field`; other borders are decorative hairlines.
+
+### Gold audit
+
+`npm run check:gold` (`scripts/gold-audit.ts`) lists every gold reference by file and
+fails when gold shares a line with a primary fill (that is: a gold primary action).
+Current references are attention objects, stale banners, the attention button/badge
+variants, the selected-row marker, the "now" pulse and the wordmark accent. The 404
+eyebrow was gold decoration and is now muted; the `document` record-type chip lost its
+accent so gold no longer tints a record type.
 
 ### Colour-role rules
 
@@ -84,8 +131,81 @@ Each state also exposes `-soft` (14%) and `-border` (35%) variants.
 ## Motion
 
 Fast 120ms, base 180ms, slow 280ms, slower 480ms; easing
-`cubic-bezier(0.2, 0.8, 0.2, 1)`. All transforms, loops and hover lifts are disabled
-under `prefers-reduced-motion: reduce`.
+`cubic-bezier(0.2, 0.8, 0.2, 1)` (`--ease-nexum`). Shared-layout moves (tab underline,
+sidebar gold indicator) and every overlay entrance use the spring token
+`--ease-spring` `cubic-bezier(0.18, 1.02, 0.26, 1)` at `--motion-spring` 420ms — the CSS
+form of stiffness 420 / damping 34. Only `transform` and `opacity` are animated.
+
+| Behaviour | Implementation |
+| --- | --- |
+| Lists stagger in | `.motion-stagger` + `style={staggerStyle(index)}` (`src/lib/motion.ts`): 40ms steps, capped at 8 (`--stagger-step`, `--stagger-max`) |
+| Stat numbers count up | `useCountUp` — 600ms eased, once per value, never on re-render |
+| Sparklines draw in | `.sparkline-draw` (600ms `stroke-dashoffset`) |
+| Bars grow | `.motion-grow` on `Progress` fill and `SegmentedBar` segments (scaleX) |
+| Tab underline / sidebar indicator | measured offset + `transition-[left,width]`/`transition-[top]` with `--ease-spring` |
+| Drawers, menus, modals, toasts | `animate-drawer-in-*`, `animate-pop-in`, `animate-modal-in`, `animate-toast-in` (spring) |
+| Buttons press | `active:scale-[0.98]`; cards lift 1px on hover (`.motion-lift`) |
+| Skeletons | `.motion-crossfade` between the reserved-height skeleton and the content — no layout shift |
+| Review verdicts | `.motion-pulse` on the card for 640ms after accept/correct/reject; rejected cards collapse with `.motion-collapse` (300ms) before leaving the filtered list |
+| Outputs | the "Out of date" chip fades in with `animate-fade-up` |
+
+Under `prefers-reduced-motion: reduce` a global rule zeroes every animation and
+transition duration and disables hover lifts, so all of the above become instant
+opacity/state changes. `GlyphField` renders nothing at all.
+
+## Ambience
+
+`GlyphField` (`src/components/brand/GlyphField.tsx`) is the login animation extracted
+for reuse: drifting evidence glyphs on a canvas.
+
+- Props: `intensity` (`low` ≈8% opacity / slow drift, `medium`), `color`, `mask`
+  (`radial` | `top` | `bottom` | `none`) for the CSS edge fade.
+- Used only by `AmbientField` (lazy `Suspense` wrapper, so the canvas code is a separate
+  chunk) behind the Overview hero and inside `EmptyState`. Never behind tables or forms.
+- Pauses via `IntersectionObserver` when off-screen and on `visibilitychange`; `dpr` is
+  capped at 2; the rAF loop, observers and listeners are torn down on unmount.
+- Returns `null` under `prefers-reduced-motion: reduce`.
+
+## Accessibility
+
+- Focus is always visible (`:focus-visible` 2px `--primary`, 2px offset); inside forms the
+  focus ring is also the field's active boundary.
+- Overlays register in a global stack (`src/lib/overlayStack.ts`). `Escape` closes only
+  the topmost overlay, and closing a menu, popover, modal or drawer returns focus to the
+  element that opened it.
+- Landmarks per shell: `nav` (sidebar), `main` (content); active navigation is exposed
+  with `aria-current="page"`, active tabs with `aria-selected`.
+- Keyboard paths: login (tab order + visible focus), sidebar, workspace switcher
+  (arrows + Enter + Escape), profile menu, command palette (⌘K, arrows, Enter, Escape),
+  modals and drawers (Escape, focus trap, focus restore), tabs (arrow keys), tables
+  (row focus, Enter to open), review shortcuts (`a` accept, `e` edit, `r` reject, `s`
+  supersede, `j`/`k` move).
+- One `h1` per page (`PageHeader`, project header, auth panel); headings descend h1 →
+  h2 → h3 → h4 with no skipped level.
+- Forced colours (`forced-colors: active`): decorative canvases and shadows are dropped, borders
+  on interactive elements and table cells use `CanvasText`, focus uses `Highlight`.
+- Layout is rem/flex based and holds at 200% zoom (no fixed pixel heights on text rows).
+
+## Performance
+
+- No new dependencies for UI-4c: motion is CSS keyframes plus three small hooks
+  (`useCountUp`, `useOverlayLayer`, `usePrefersReducedMotion`).
+- The canvas is lazy-loaded (`AmbientField` → dynamic import) and is absent from the
+  pages that do not use it.
+- Observers, rAF loops, timers and listeners are created per mount and removed on
+  unmount; nothing accumulates across route changes.
+
+## Component inventory
+
+| Area | Components |
+| --- | --- |
+| Primitives | `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Card`, `Badge`, `Chip`, `Tabs`, `Tooltip`, `Divider`, `Skeleton`, `Spinner` |
+| Overlays | `Modal`, `Drawer`, `Toast`, `CommandPalette`, `ProfileMenu`, `WorkspaceSwitcher`, `ProjectHeader` menu |
+| Data | `DataTable`, `StatCard`, `Progress`, `SegmentedBar`, `Timeline`, `StateLegend` |
+| Evidence | `FindingCard`, `EvidenceTrail`, `SourceList`, `RecordChip`, `RecordTable`, `RecordDrawer`, `EvidenceBadge` |
+| Review | `ReviewQueue`, `ReviewProgress`, `ReviewFlow`, `DecisionCard` |
+| Feedback | `EmptyState`, `ErrorState`, `InlineAlert`, illustrations |
+| Brand | `GlyphField`, `AmbientField`, `BrandPanel`, `Wordmark` |
 
 ## Component conventions
 
@@ -97,3 +217,15 @@ under `prefers-reduced-motion: reduce`.
 - Tables use a sticky header, comfortable (44px) or compact (32px) density remembered in
   `localStorage`, and a 2px gold marker on the selected row.
 - Empty states use inline line-art illustrations (currentColor with a single gold node).
+
+## Decisions
+
+- Decision chips: "Decided" neutral, "Open" gold-soft. Status: Candidate purple-soft,
+  Accepted verified green, Rejected and Superseded muted. "Weak signal" muted. Strength
+  and implementation chips follow the same tone map.
+- Gold attention rule: gold is used ONLY for the open-decisions attention tile on the
+  Overview and Decisions pages and existing attention objects (attention counts, "Needs
+  review", "Out of date", stale banners, selected-row marker, "now" pulse, wordmark
+  accent). It never appears as a generic highlight. Under ~5% of any screen.
+- Rationale is human-written only; NEXUM never infers a rationale.
+- Titles and excerpts are verbatim record text. Nothing claims deployment.

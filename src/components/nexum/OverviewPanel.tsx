@@ -2,6 +2,7 @@ import { StateLegend } from '@/components/nexum/StateLegend'
 import { Timeline } from '@/components/nexum/Timeline'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { latestActivity, type ProjectOverview } from '@/lib/api/overview'
+import { staggerStyle } from '@/lib/motion'
 import { recordTypeOrder, recordTypes } from '@/lib/record-types'
 
 interface OverviewPanelProps {
@@ -16,16 +17,16 @@ export function OverviewPanel({ overview, onOpenRef }: OverviewPanelProps) {
         <h2 id="record-types-heading" className="text-sm font-semibold text-text">
           Records by type
         </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {recordTypeOrder.map((type) => {
+        <div className="motion-stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {recordTypeOrder.map((type, index) => {
             const meta = recordTypes[type]
             const Icon = meta.icon
 
             return (
-              <Card key={type}>
+              <Card key={type} style={staggerStyle(index)}>
                 <CardContent className="space-y-1 p-4">
                   <Icon aria-hidden className="h-4 w-4 text-muted" />
-                  <p className="font-mono text-xl font-semibold text-text">
+                  <p className="tabular font-mono text-xl font-semibold text-text">
                     {overview.typeCounts[type]}
                   </p>
                   <p className="text-xs text-muted">{meta.label}</p>

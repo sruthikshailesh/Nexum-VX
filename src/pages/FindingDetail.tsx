@@ -117,7 +117,7 @@ export default function FindingDetail() {
       </div>
 
       {finding.needs_rereview && previousReview && (
-        <p className="rounded-lg border border-primary-border bg-primary-soft px-3 py-2 text-xs text-muted">
+        <p className="rounded-lg border border-primary-border bg-primary-fill px-3 py-2 text-xs text-muted">
           Previously{' '}
           {previousReview.decision === 'pending'
             ? 'reopened'
@@ -129,7 +129,7 @@ export default function FindingDetail() {
       )}
 
       {corrected && (
-        <Card className="border-primary-border bg-primary-soft">
+        <Card className="border-primary-border bg-primary-fill">
           <CardHeader className="pb-2">
             <CardTitle>Your correction</CardTitle>
           </CardHeader>

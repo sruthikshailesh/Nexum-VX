@@ -64,7 +64,7 @@ function linkifyText(
         <Badge
           key={`${token}-${index}`}
           variant={STATE_VARIANT[state]}
-          className="mx-0.5 align-baseline text-[10px] uppercase tracking-wide"
+          className="mx-0.5 align-baseline text-micro uppercase tracking-wide"
         >
           {evidenceStates[state].label}
         </Badge>,
@@ -225,7 +225,7 @@ export function MarkdownDocument({
               }
 
               return (
-                <code className="rounded border border-border bg-surface-2 px-1 py-0.5 font-mono text-[11px] text-text">
+                <code className="rounded border border-border bg-surface-2 px-1 py-0.5 font-mono text-fine text-text">
                   <Linked>{children}</Linked>
                 </code>
               )

@@ -140,7 +140,7 @@ export function SourcesPanel({
                       {source.kind === 'github' ? 'GitHub' : 'Upload'}
                       {source.size_bytes ? ` · ${formatBytes(source.size_bytes)}` : ''}
                     </p>
-                    <p className="text-[11px] text-muted">Added {formatDate(source.created_at)}</p>
+                    <p className="text-fine text-muted">Added {formatDate(source.created_at)}</p>
                     {source.status !== 'ready' && (
                       <Badge
                         className="mt-1"

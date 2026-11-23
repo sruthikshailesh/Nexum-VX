@@ -80,7 +80,7 @@ export function RecordTable({ records, sourceNames, onOpen }: RecordTableProps) 
               }}
               aria-label="Search records by reference or title"
               placeholder="Search ref or title"
-              className="h-9 w-52 rounded-lg border border-border bg-bg pl-8 pr-3 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none"
+              className="h-9 w-52 rounded-lg border border-border-field bg-bg pl-8 pr-3 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -91,7 +91,7 @@ export function RecordTable({ records, sourceNames, onOpen }: RecordTableProps) 
               setPage(0)
             }}
             aria-label="Filter records by type"
-            className="h-9 rounded-lg border border-border bg-bg px-2.5 text-sm text-text focus:border-primary focus:outline-none"
+            className="h-9 rounded-lg border border-border-field bg-bg px-2.5 text-sm text-text focus:border-primary focus:outline-none"
           >
             <option value="all">All types</option>
             {recordTypeOrder.map((recordType) => (
@@ -123,7 +123,7 @@ export function RecordTable({ records, sourceNames, onOpen }: RecordTableProps) 
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border text-micro uppercase tracking-wider text-muted">
                 <th className="px-4 py-2 text-left font-medium">Ref</th>
                 <th className="px-4 py-2 text-left font-medium">Type</th>
                 <th className="px-4 py-2 text-left font-medium">Title</th>

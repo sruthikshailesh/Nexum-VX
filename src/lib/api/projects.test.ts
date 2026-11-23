@@ -24,6 +24,7 @@ describe('mapProjectSummary', () => {
       activity: [],
       lastRecordChange: null,
       reviews: null,
+      decisions: null,
     })
   })
 

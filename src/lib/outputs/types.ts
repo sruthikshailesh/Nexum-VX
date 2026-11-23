@@ -65,6 +65,22 @@ export interface ReviewedFinding {
   review_note: string | null
 }
 
+export interface OutputDecision {
+  id: string
+  kind: 'decided' | 'open'
+  status: 'accepted' | 'superseded'
+  title: string
+  summary: string | null
+  rationale: string | null
+  decidedAt: string | null
+  owner: string | null
+  evidenceHash: string | null
+  supersededByTitle: string | null
+  sources: Array<{ refId: string; title: string; excerpt: string | null }>
+  implementation: Array<{ refId: string; title: string }>
+  relatedFindingTitles: string[]
+}
+
 export interface GenerationInput {
   project: OutputProject
   /** Injected so tests are deterministic. ISO timestamp. */
@@ -75,6 +91,7 @@ export interface GenerationInput {
   pendingCount: number
   pendingTitles: string[]
   rejectedCount: number
+  decisions: OutputDecision[]
 }
 
 export interface OutputStats {

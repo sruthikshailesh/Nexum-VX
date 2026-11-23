@@ -13,6 +13,7 @@ import type {
 } from '@/types/database'
 import type { FindingsByState } from '@/lib/api/findings'
 import { parseReviewCounts, type ReviewCounts } from '@/lib/api/reviews'
+import { parseDecisionCounts, type DecisionCounts } from '@/lib/api/decisions'
 import { countLinks } from '@/lib/links'
 
 export interface ProjectSummary {
@@ -210,6 +211,8 @@ export interface ProjectSummaryData {
   lastRecordChange: string | null
   /** Review counts from review_counts(); null when the migration is missing. */
   reviews: ReviewCounts | null
+  /** Decision counts from decision_counts(); null when the migration is missing. */
+  decisions: DecisionCounts | null
 }
 
 export const LATEST_ACTIVITY_LIMIT = 8
@@ -280,6 +283,7 @@ export interface ProjectSummaryInput {
   documents?: SummaryDocumentInput[]
   latestRun: SummaryRunInput | null
   reviewCounts?: ReviewCounts | null
+  decisionCounts?: DecisionCounts | null
 }
 
 const REVIEW_LABELS: Record<ReviewStatus, string> = {
@@ -410,6 +414,7 @@ export function mapProjectSummary(input: ProjectSummaryInput): ProjectSummaryDat
     activity: activity.slice(0, LATEST_ACTIVITY_LIMIT),
     lastRecordChange,
     reviews: input.reviewCounts ?? null,
+    decisions: input.decisionCounts ?? null,
   }
 }
 
@@ -456,7 +461,7 @@ export async function getProjectSummary(projectId: string): Promise<ProjectSumma
     console.error('[projects] document rows unavailable, counting only', documentsResult.error)
   }
 
-  const [sourcesResult, documentCountResult, runResult, reviewResult] = await Promise.all([
+  const [sourcesResult, documentCountResult, runResult, reviewResult, decisionResult] = await Promise.all([
     client
       .from('sources')
       .select('id, name, file_name, created_at')
@@ -473,6 +478,7 @@ export async function getProjectSummary(projectId: string): Promise<ProjectSumma
       .limit(1)
       .maybeSingle(),
     client.rpc('review_counts', { p_project_id: projectId }),
+    client.rpc('decision_counts', { p_project_id: projectId }),
   ])
 
   if (sourcesResult.error) {
@@ -493,6 +499,10 @@ export async function getProjectSummary(projectId: string): Promise<ProjectSumma
     console.error('[projects] review_counts failed', reviewResult.error)
   }
 
+  if (decisionResult.error) {
+    console.error('[projects] decision_counts failed', decisionResult.error)
+  }
+
   return mapProjectSummary({
     records: recordsResult.data ?? [],
     recordTotal: recordsResult.count,
@@ -509,5 +519,8 @@ export async function getProjectSummary(projectId: string): Promise<ProjectSumma
       : ((documentsResult.data ?? []) as SummaryDocumentInput[]),
     latestRun: runResult.data ?? null,
     reviewCounts: reviewResult.error ? null : parseReviewCounts(reviewResult.data),
+    decisionCounts: decisionResult.error
+      ? null
+      : parseDecisionCounts(decisionResult.data),
   })
 }

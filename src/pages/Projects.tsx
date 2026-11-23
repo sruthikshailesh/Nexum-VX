@@ -24,6 +24,7 @@ import { useWorkspace } from '@/hooks/useWorkspace'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { createProject, deleteProject, type ProjectSummary } from '@/lib/api/projects'
 import { formatDate } from '@/lib/format'
+import { staggerStyle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 export default function Projects() {
@@ -177,10 +178,11 @@ export default function Projects() {
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {projects.map((project) => (
+        <div className="motion-stagger grid gap-4 sm:grid-cols-2">
+          {projects.map((project, index) => (
             <Card
               key={project.id}
+              style={staggerStyle(index)}
               className={cn(
                 'flex flex-col',
                 project.id === activeProjectId ? 'border-primary' : undefined,
@@ -217,7 +219,7 @@ export default function Projects() {
               </CardHeader>
               <CardContent className="flex-1" />
               <CardFooter className="justify-between text-xs text-muted">
-                <span className="font-mono">
+                <span className="tabular font-mono">
                   {project.recordCount} {project.recordCount === 1 ? 'record' : 'records'}
                 </span>
                 <span>Created {formatDate(project.createdAt)}</span>

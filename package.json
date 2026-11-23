@@ -13,6 +13,8 @@
     "test": "vitest run",
     "eval": "node --experimental-strip-types scripts/eval.ts",
     "eval:ai": "node --experimental-strip-types scripts/eval-ai.ts",
+    "check:contrast": "node --experimental-strip-types scripts/contrast-check.ts",
+    "check:gold": "node --experimental-strip-types scripts/gold-audit.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

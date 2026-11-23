@@ -114,6 +114,7 @@ function emptyInput(): GenerationInput {
     pendingCount: 0,
     pendingTitles: [],
     rejectedCount: 0,
+    decisions: [],
   }
 }
 

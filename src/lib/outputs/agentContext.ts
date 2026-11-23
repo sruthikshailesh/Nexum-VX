@@ -157,6 +157,57 @@ export function buildAgentContext(input: GenerationInput): GeneratedDocument {
 
   lines.push('', section('Unknown (ask a human before acting)', unknownLines))
 
+  // Decisions ---------------------------------------------------------------
+  const acceptedDecided = input.decisions.filter(
+    (decision) => decision.status === 'accepted' && decision.kind === 'decided',
+  )
+  const openDecisions = input.decisions.filter((decision) => decision.kind === 'open')
+  const supersededDecisions = input.decisions.filter(
+    (decision) => decision.status === 'superseded',
+  )
+
+  const safeLines: string[] =
+    acceptedDecided.length > 0
+      ? acceptedDecided.map(
+          (decision) =>
+            `- ${decision.title}${
+              decision.sources.length > 0
+                ? ` (${decision.sources.map((source) => `\`${source.refId}\``).join(', ')})`
+                : ''
+            }`,
+        )
+      : ['None']
+
+  const askLines: string[] =
+    openDecisions.length > 0
+      ? openDecisions.map(
+          (decision) =>
+            `- ${decision.title}: Not decided in the records. Ask ${decision.owner ?? 'a project owner'}.`,
+        )
+      : ['None']
+
+  const doNotUseLines: string[] =
+    supersededDecisions.length > 0
+      ? supersededDecisions.map(
+          (decision) =>
+            `- ${decision.title}: Do not use. Replaced by ${decision.supersededByTitle ?? 'another decision'}.`,
+        )
+      : ['None']
+
+  lines.push(
+    '',
+    section('Decisions', [
+      'Safe to rely on once reviewed:',
+      ...safeLines,
+      '',
+      'Do not assume; ask a human:',
+      ...askLines,
+      '',
+      'Do not use:',
+      ...doNotUseLines,
+    ]),
+  )
+
   // Blocked work ------------------------------------------------------------
   const blocked = records.filter((record) => blockedByRefs(record).length > 0)
   const blockedLines: string[] =

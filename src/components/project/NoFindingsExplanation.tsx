@@ -43,7 +43,7 @@ export function NoFindingsExplanation({ records, links }: NoFindingsExplanationP
       </div>
 
       <div className="space-y-2">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+        <p className="text-micro font-semibold uppercase tracking-wider text-muted">
           What the rules look for
         </p>
         <ul className="space-y-1.5">

@@ -13,7 +13,7 @@ export type BadgeVariant =
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   neutral: 'border-border bg-surface-2 text-text-muted',
-  primary: 'border-primary-border bg-primary-soft text-primary',
+  primary: 'border-primary-border bg-primary-fill text-primary',
   accent: 'border-gold-border bg-gold-soft text-gold',
   gold: 'border-gold-border bg-gold-soft text-gold',
   verified: 'border-evidence-verified-border bg-evidence-verified-soft text-evidence-verified',

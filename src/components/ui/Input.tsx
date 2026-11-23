@@ -45,7 +45,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             'focus-visible:outline-none',
             error
               ? 'border-evidence-conflicting focus:border-evidence-conflicting'
-              : 'border-border focus:border-primary',
+              : 'border-border-field focus:border-primary',
             Boolean(prefix) && 'pl-9',
             Boolean(suffix) && 'pr-10',
             className,

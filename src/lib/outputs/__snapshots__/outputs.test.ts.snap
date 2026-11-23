@@ -35,6 +35,17 @@ Generated from reviewed findings only. Draft until approved.
 
 - \`PR-008\`: The records show what changed, but not why. NEXUM does not invent the developer's reasoning. Not established in the records. Ask Kavya.
 
+## Decisions
+
+Safe to rely on once reviewed:
+None
+
+Do not assume; ask a human:
+None
+
+Do not use:
+None
+
 ## Blocked work
 
 - \`TASK-009\` is blocked by \`TASK-010\`: Finish webhook retries
@@ -142,6 +153,10 @@ Evidence trail:
 
 None
 
+### Decisions
+
+None
+
 ### Thread records
 
 | Ref | Type | Title | Status | Owner | Date |
@@ -208,6 +223,10 @@ Evidence trail:
 - When will TASK-010 be done? Not established in the records. Ask Kavya, Rohan. (\`TASK-009\`, \`TASK-010\`).
 - Is the work in Stripe webhook handling complete? Not established in the records. Ask Kavya. (\`ISSUE-009\`, \`PR-008\`).
 
+### Decisions
+
+None
+
 ### Thread records
 
 | Ref | Type | Title | Status | Owner | Date |
@@ -249,6 +268,10 @@ Evidence trail:
 
 None
 
+### Decisions
+
+None
+
 ### Thread records
 
 | Ref | Type | Title | Status | Owner | Date |
@@ -278,6 +301,10 @@ Generated from reviewed findings only. Draft until approved.
 - Date range: 15 Jan 2026 to 10 Apr 2026
 - Owners: Arjun (4 records), Kavya (4 records), Rohan (2 records), Meera (1 record)
 - Reviewed findings: 6 (6 accepted, 0 corrected)
+
+## Decisions
+
+None
 
 ## Needs attention
 

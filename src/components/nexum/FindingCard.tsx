@@ -23,6 +23,8 @@ interface FindingCardProps {
   selected?: boolean
   selectable?: boolean
   onToggleSelect?: () => void
+  /** Short success pulse after a decision is committed. */
+  pulse?: boolean
 }
 
 export function FindingCard({
@@ -37,6 +39,7 @@ export function FindingCard({
   selected = false,
   selectable = false,
   onToggleSelect,
+  pulse = false,
 }: FindingCardProps) {
   const reviewed = finding.review_status !== 'pending'
   const corrected = finding.review_status === 'corrected'
@@ -61,14 +64,14 @@ export function FindingCard({
       <EvidenceTrail nodes={trail} onOpen={onOpen} />
 
       {corrected && (
-        <div className="space-y-2 rounded-lg border border-primary-border bg-primary-soft p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+        <div className="space-y-2 rounded-lg border border-primary-border bg-primary-fill p-3">
+          <p className="text-micro font-semibold uppercase tracking-wider text-primary">
             Your correction
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <EvidenceBadge state={state} />
             {finding.human_state && (
-              <span className="text-[11px] text-muted">
+              <span className="text-fine text-muted">
                 Engine said {finding.state}
               </span>
             )}
@@ -90,7 +93,7 @@ export function FindingCard({
       )}
 
       <div className="rounded-lg border border-border border-l-2 border-l-primary bg-bg p-3">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-primary">
+        <p className="text-micro font-medium uppercase tracking-wider text-primary">
           Recommended action
         </p>
         <p className="mt-1 text-sm text-text">{finding.recommended_action || 'None recorded.'}</p>
@@ -104,6 +107,7 @@ export function FindingCard({
         'transition-shadow',
         selected && 'ring-2 ring-primary ring-offset-2 ring-offset-bg',
         rejected && 'opacity-75',
+        pulse && 'motion-pulse',
       )}
     >
       <CardHeader className="gap-2">
@@ -115,7 +119,7 @@ export function FindingCard({
               onChange={onToggleSelect}
               onClick={stop}
               aria-label={`Select finding: ${finding.title}`}
-              className="h-4 w-4 rounded border-border accent-primary"
+              className="h-4 w-4 rounded border-border-field accent-primary"
             />
           )}
           <EvidenceBadge state={state} />

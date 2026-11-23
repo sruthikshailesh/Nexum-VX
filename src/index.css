@@ -104,6 +104,43 @@
     animation: page-enter var(--motion-slow) var(--ease-out) both;
   }
 
+  .sparkline-draw {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 1000;
+    animation: sparkline-draw 600ms var(--ease-out) forwards;
+  }
+
+  /* List stagger: items fade and rise 4px, 40ms apart, max 8 steps.
+     Set --stagger-index on each item (0-based). */
+  .motion-stagger > * {
+    animation: stagger-in 320ms var(--ease-out) both;
+    animation-delay: calc(min(var(--stagger-index, 0), var(--stagger-max)) * var(--stagger-step));
+  }
+
+  /* Bars grow from their left edge on mount. */
+  .motion-grow {
+    transform-origin: left center;
+    animation: grow-x 480ms var(--ease-out) both;
+  }
+
+  /* Success pulse for a review decision. */
+  .motion-pulse {
+    animation: success-pulse 640ms var(--ease-out);
+  }
+
+  /* Smooth collapse when a rejected card leaves the queue. */
+  .motion-collapse {
+    animation: collapse-out 280ms var(--ease-out) forwards;
+    transform-origin: top center;
+    pointer-events: none;
+  }
+
+  /* Skeleton-to-content cross-fade. The wrapper reserves the space so
+     swapping never shifts layout. */
+  .motion-crossfade {
+    animation: crossfade-in 220ms var(--ease-out) both;
+  }
+
   /* Gold wordmark accent used by the auth headline. Motion comes from
      animate-shimmer so prefers-reduced-motion can switch it off globally. */
   .text-shimmer-gold {
@@ -129,6 +166,64 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes sparkline-draw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes success-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--primary-soft);
+  }
+  40% {
+    box-shadow: 0 0 0 3px var(--primary-border);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes collapse-out {
+  to {
+    opacity: 0;
+    transform: scaleY(0.7) translateY(-4px);
+    margin-bottom: -16px;
+  }
+}
+
+@keyframes crossfade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -192,5 +287,42 @@
   .motion-lift:hover,
   .motion-lift:focus-visible {
     transform: none !important;
+  }
+}
+
+/*
+ * Forced colours (Windows High Contrast and similar): translucent tokens
+ * disappear, so fall back to system colours for every boundary that carries
+ * meaning, and drop purely decorative ambience.
+ */
+@media (forced-colors: active) {
+  canvas {
+    display: none !important;
+  }
+
+  *,
+  ::before,
+  ::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  th,
+  td,
+  [role='menuitem'],
+  [role='option'],
+  [aria-selected='true'],
+  [aria-current='page'] {
+    border-color: CanvasText;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }

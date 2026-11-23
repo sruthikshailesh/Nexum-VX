@@ -84,8 +84,8 @@ export function Tabs({ items, value, onChange, className, 'aria-label': ariaLabe
             {item.badge !== undefined && item.badge > 0 && (
               <span
                 className={cn(
-                  'tabular rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
-                  selected ? 'bg-primary-soft text-primary' : 'bg-surface-2 text-text-faint',
+                  'tabular rounded-full px-1.5 py-0.5 text-micro font-semibold',
+                  selected ? 'bg-primary-fill text-primary' : 'bg-surface-2 text-text-faint',
                 )}
               >
                 {formatCount(item.badge)}
@@ -96,7 +96,7 @@ export function Tabs({ items, value, onChange, className, 'aria-label': ariaLabe
       })}
       <span
         aria-hidden
-        className="absolute bottom-0 h-0.5 rounded-full bg-primary transition-[left,width] duration-280 ease-nexum"
+        className="absolute bottom-0 h-0.5 rounded-full bg-primary transition-[left,width] duration-[var(--motion-spring)] ease-spring"
         style={{ left: indicator.left, width: indicator.width }}
       />
     </div>

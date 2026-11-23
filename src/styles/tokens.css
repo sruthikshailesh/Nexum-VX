@@ -16,37 +16,41 @@
 
   --border: rgb(255 255 255 / 0.07);
   --border-strong: rgb(255 255 255 / 0.12);
+  /* Form controls are the only boundary of a recessed field, so they need 3:1. */
+  --border-field: #7b7b87;
 
   --text: #eceaf0;
-  --text-muted: #9a98a6;
-  --text-faint: #6f6d7b;
+  --text-muted: #a3a1ad;
+  --text-faint: #9795a1;
 
-  --primary: #8e7ca8;
-  --primary-hover: #a18fbb;
-  --primary-press: #7c6b96;
-  --primary-soft: rgb(142 124 168 / 0.14);
-  --primary-border: rgb(142 124 168 / 0.35);
+  --primary: #a090b8;
+  --primary-hover: #b1a2c8;
+  --primary-press: #8e7ca8;
+  --primary-soft: rgb(160 144 184 / 0.14);
+  /* Text-bearing active fills: tinted dark so labels stay at AA. */
+  --primary-fill: rgb(54 44 70 / 0.7);
+  --primary-border: rgb(160 144 184 / 0.5);
 
   --gold: #b49a67;
-  --gold-soft: rgb(180 154 103 / 0.12);
-  --gold-border: rgb(180 154 103 / 0.35);
+  --gold-soft: rgb(48 40 26 / 0.6);
+  --gold-border: rgb(180 154 103 / 0.5);
 
   /* Evidence states — reserved exclusively for evidence meaning. */
   --verified: #6fa88a;
-  --verified-soft: rgb(111 168 138 / 0.14);
-  --verified-border: rgb(111 168 138 / 0.35);
+  --verified-soft: rgb(26 52 42 / 0.6);
+  --verified-border: rgb(111 168 138 / 0.5);
 
   --partial: #c9a961;
-  --partial-soft: rgb(201 169 97 / 0.14);
-  --partial-border: rgb(201 169 97 / 0.35);
+  --partial-soft: rgb(54 44 26 / 0.6);
+  --partial-border: rgb(201 169 97 / 0.5);
 
-  --conflicting: #c47a7a;
-  --conflicting-soft: rgb(196 122 122 / 0.14);
-  --conflicting-border: rgb(196 122 122 / 0.35);
+  --conflicting: #d18c8c;
+  --conflicting-soft: rgb(58 34 34 / 0.6);
+  --conflicting-border: rgb(209 140 140 / 0.5);
 
-  --unknown: #8a8d99;
-  --unknown-soft: rgb(138 141 153 / 0.14);
-  --unknown-border: rgb(138 141 153 / 0.35);
+  --unknown: #969aa6;
+  --unknown-soft: rgb(38 40 48 / 0.6);
+  --unknown-border: rgb(150 154 166 / 0.5);
 
   --scrim: rgb(12 13 16 / 0.72);
   --highlight: rgb(255 255 255 / 0.12);
@@ -64,8 +68,8 @@
   --elevation-2: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px rgb(0 0 0 / 0.38);
   --elevation-3: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 28px 64px rgb(0 0 0 / 0.5);
 
-  --glow-primary: 0 0 40px rgb(142 124 168 / 0.25);
-  --glow-gold: 0 0 28px rgb(180 154 103 / 0.25);
+  --glow-primary: 0 0 40px rgb(160 144 184 / 0.25);
+  --glow-gold: 0 0 28px rgb(180 154 103 / 0.3);
 
   /* -------------------------------------------------------------- Z-index */
   --z-sticky: 20;
@@ -82,6 +86,15 @@
   --motion-slow: 280ms;
   --motion-slower: 480ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Spring used by drawers, menus, popovers and toasts:
+     stiffness 420, damping 34 — slightly overshooting then settling. */
+  --ease-spring: cubic-bezier(0.18, 1.02, 0.26, 1);
+  --motion-spring: 420ms;
+
+  /* List stagger: 40ms per item, never more than 8 steps. */
+  --stagger-step: 40ms;
+  --stagger-max: 8;
 
   /* ----------------------------------------------------------------- Type */
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -101,6 +114,12 @@
   --text-small-line: 18px;
   --text-eyebrow-size: 11px;
   --text-eyebrow-tracking: 0.14em;
+  --text-fine-size: 11px;
+  --text-fine-line: 16px;
+  --text-micro-size: 10px;
+  --text-micro-line: 14px;
+  --text-nano-size: 9px;
+  --text-nano-line: 12px;
 
   /* 4px spacing grid (Tailwind's default scale is 4px per unit). */
   --space-1: 4px;

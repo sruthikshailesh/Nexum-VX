@@ -6,6 +6,7 @@ import { requireSupabase } from '@/lib/supabase'
 import { buildDocument, computeSourceHash } from '@/lib/outputs'
 import type {
   GenerationInput,
+  OutputDecision,
   OutputRecord,
   OutputRelation,
   ReviewedFinding,
@@ -29,6 +30,14 @@ export const DOCUMENT_COLUMNS =
   'id, project_id, kind, title, content, status, created_at, version, previous_version_id, source_hash, stats, included_finding_ids, generated_at, edited, approved_by, approved_at, approval_note, updated_at, superseded'
 
 const PAGE_SIZE = 500
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const result: T[][] = []
+  for (let index = 0; index < items.length; index += size) {
+    result.push(items.slice(index, index + size))
+  }
+  return result
+}
 
 export type DocumentErrorCode =
   | 'not_found'
@@ -159,7 +168,7 @@ interface RecordPageRow {
   metadata: Json
 }
 
-async function loadRecords(projectId: string): Promise<OutputRecord[]> {
+export async function loadRecords(projectId: string): Promise<OutputRecord[]> {
   const client = requireSupabase()
   const records: OutputRecord[] = []
 
@@ -263,6 +272,180 @@ interface ReviewNoteRow {
  * project, records (paged), reviewed findings (paged), their caveats and
  * questions, their latest review note, and the pending/rejected counts.
  */
+interface AcceptedDecisionViewRow {
+  id: string
+  kind: string
+  status: string
+  title: string
+  summary: string | null
+  rationale: string | null
+  decided_at: string | null
+  owner: string | null
+  evidence_hash: string | null
+  superseded_by: string | null
+  superseded_by_title: string | null
+  records: Json
+}
+
+async function loadAcceptedDecisions(projectId: string): Promise<OutputDecision[]> {
+  const client = requireSupabase()
+  const rows: AcceptedDecisionViewRow[] = []
+
+  for (let page = 0; page < 200; page += 1) {
+    const { data, error } = await client
+      .from('v_accepted_decisions')
+      .select(
+        'id, kind, status, title, summary, rationale, decided_at, owner, evidence_hash, superseded_by, superseded_by_title, records',
+      )
+      .eq('project_id', projectId)
+      .order('id', { ascending: true })
+      .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1)
+
+    if (error) {
+      throwDocumentError('loadAcceptedDecisions failed', error)
+    }
+
+    const pageRows = (data ?? []) as unknown as AcceptedDecisionViewRow[]
+    rows.push(...pageRows)
+
+    if (pageRows.length < PAGE_SIZE) {
+      break
+    }
+  }
+
+  // Related reviewed findings: query finding_records for the source records of
+  // these decisions, then resolve finding titles.
+  const sourceRecordIdsByDecision = new Map<string, string[]>()
+  const allSourceRecordIds: string[] = []
+
+  for (const row of rows) {
+    const records = Array.isArray(row.records) ? row.records : []
+    const roleFiltered: string[] = []
+    for (const entry of records) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue
+      const rec = entry as Record<string, Json | undefined>
+      if (rec.role !== 'source') continue
+      if (typeof rec.record_id === 'string') {
+        roleFiltered.push(rec.record_id)
+      }
+    }
+    sourceRecordIdsByDecision.set(row.id, roleFiltered)
+    allSourceRecordIds.push(...roleFiltered)
+  }
+
+  const relatedTitlesByDecision = new Map<string, string[]>()
+
+  if (allSourceRecordIds.length > 0) {
+    const links: Array<{ finding_id: string; record_id: string }> = []
+    for (const ids of chunk([...new Set(allSourceRecordIds)], 100)) {
+      const { data, error } = await client
+        .from('finding_records')
+        .select('finding_id, record_id')
+        .in('record_id', ids)
+
+      if (error) {
+        throwDocumentError('loadAcceptedDecisions finding links failed', error)
+      }
+
+      links.push(...((data ?? []) as Array<{ finding_id: string; record_id: string }>))
+    }
+
+    const findingIds = [...new Set(links.map((link) => link.finding_id))]
+    const findingTitles = new Map<string, string>()
+
+    if (findingIds.length > 0) {
+      for (const ids of chunk(findingIds, 100)) {
+        const { data, error } = await client
+          .from('findings')
+          .select('id, title, review_status, resolved_at')
+          .in('id', ids)
+
+        if (error) {
+          throwDocumentError('loadAcceptedDecisions findings failed', error)
+        }
+
+        for (const row of (data ?? []) as Array<{
+          id: string
+          title: string
+          review_status: string
+          resolved_at: string | null
+        }>) {
+          if (row.resolved_at) continue
+          if (row.review_status !== 'accepted' && row.review_status !== 'corrected') continue
+          findingTitles.set(row.id, row.title)
+        }
+      }
+    }
+
+    const findingsByRecord = new Map<string, Set<string>>()
+    for (const link of links) {
+      const title = findingTitles.get(link.finding_id)
+      if (!title) continue
+      const set = findingsByRecord.get(link.record_id) ?? new Set<string>()
+      set.add(title)
+      findingsByRecord.set(link.record_id, set)
+    }
+
+    for (const [decisionId, sourceIds] of sourceRecordIdsByDecision) {
+      const titles = new Set<string>()
+      for (const recordId of sourceIds) {
+        for (const title of findingsByRecord.get(recordId) ?? []) {
+          titles.add(title)
+        }
+      }
+      relatedTitlesByDecision.set(decisionId, [...titles].sort())
+    }
+  }
+
+  const decisions: OutputDecision[] = []
+
+  for (const row of rows) {
+    const records = Array.isArray(row.records) ? row.records : []
+    const sources: OutputDecision['sources'] = []
+    const implementation: OutputDecision['implementation'] = []
+
+    for (const entry of records) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue
+      const rec = entry as Record<string, Json | undefined>
+      const refId = typeof rec.ref_id === 'string' ? rec.ref_id : ''
+      const title = typeof rec.title === 'string' ? rec.title : ''
+      const role = typeof rec.role === 'string' ? rec.role : ''
+      const excerpt = typeof rec.excerpt === 'string' ? rec.excerpt : null
+
+      if (role === 'source') {
+        sources.push({ refId, title, excerpt })
+      } else if (role === 'implementation') {
+        implementation.push({ refId, title })
+      }
+    }
+
+    sources.sort((a, b) => a.refId.localeCompare(b.refId))
+    implementation.sort((a, b) => a.refId.localeCompare(b.refId))
+
+    const status = row.status === 'superseded' ? 'superseded' : 'accepted'
+    const kind = row.kind === 'open' ? 'open' : 'decided'
+
+    decisions.push({
+      id: row.id,
+      kind,
+      status,
+      title: row.title,
+      summary: row.summary,
+      rationale: row.rationale,
+      decidedAt: row.decided_at,
+      owner: row.owner,
+      evidenceHash: row.evidence_hash,
+      supersededByTitle: row.superseded_by_title,
+      sources,
+      implementation,
+      relatedFindingTitles: relatedTitlesByDecision.get(row.id) ?? [],
+    })
+  }
+
+  decisions.sort((a: OutputDecision, b: OutputDecision) => a.id.localeCompare(b.id))
+  return decisions
+}
+
 export async function loadGenerationInput(projectId: string): Promise<GenerationInput> {
   const project = await getProject(projectId)
 
@@ -272,7 +455,7 @@ export async function loadGenerationInput(projectId: string): Promise<Generation
 
   const client = requireSupabase()
 
-  const [records, reviewedRows, findingsResult] = await Promise.all([
+  const [records, reviewedRows, findingsResult, decisions] = await Promise.all([
     loadRecords(projectId),
     loadReviewedRows(projectId),
     client
@@ -280,6 +463,7 @@ export async function loadGenerationInput(projectId: string): Promise<Generation
       .select('id, title, review_status, resolved_at')
       .eq('project_id', projectId)
       .is('resolved_at', null),
+    loadAcceptedDecisions(projectId),
   ])
 
   if (findingsResult.error) {
@@ -388,6 +572,7 @@ export async function loadGenerationInput(projectId: string): Promise<Generation
     pendingCount,
     pendingTitles,
     rejectedCount,
+    decisions,
   }
 }
 

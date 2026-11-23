@@ -19,10 +19,10 @@ export function ReviewProgress({ counts, className }: ReviewProgressProps) {
   return (
     <div className={cn('space-y-2', className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-medium text-text">
+        <p className="text-sm font-medium tabular text-text">
           {reviewed} of {total} reviewed
         </p>
-        <p className="text-xs text-muted">
+        <p className="text-xs tabular text-muted">
           {counts.pending === 0 && total > 0
             ? 'Every finding is reviewed.'
             : `${counts.pending} pending`}
@@ -38,7 +38,7 @@ export function ReviewProgress({ counts, className }: ReviewProgressProps) {
         aria-label={`Review progress: ${reviewed} of ${total} reviewed`}
       >
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-300"
+          className="motion-grow h-full rounded-full bg-primary"
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -78,7 +78,7 @@ export function ReviewFilterChips({ counts, active, onChange }: ReviewFilterChip
             className={cn(
               'rounded-full border px-3 py-1 text-xs transition-colors',
               selected
-                ? 'border-primary bg-primary-soft text-primary'
+                ? 'border-primary bg-primary-fill text-primary'
                 : 'border-border text-muted hover:border-primary-border hover:text-text',
             )}
           >

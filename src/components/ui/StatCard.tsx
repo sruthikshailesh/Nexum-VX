@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { formatCount } from '@/lib/format'
+import { useCountUp } from '@/hooks/useCountUp'
 
 export type StatTone = 'default' | 'primary' | 'gold'
 
@@ -29,6 +30,7 @@ export function StatCard({
   footer,
   className,
 }: StatCardProps) {
+  const animated = useCountUp(typeof value === 'number' ? value : 0)
   return (
     <div
       className={cn(
@@ -41,7 +43,7 @@ export function StatCard({
         {icon && <span className="text-text-faint">{icon}</span>}
       </div>
       <p className={cn('tabular mt-2 text-h2 font-semibold', TONE_CLASSES[tone])}>
-        {typeof value === 'number' ? formatCount(value) : value}
+        {typeof value === 'number' ? formatCount(animated) : value}
       </p>
       {hint && <p className="mt-0.5 text-small text-text-muted">{hint}</p>}
       {footer && <div className="mt-3">{footer}</div>}
@@ -113,6 +115,7 @@ export function Sparkline({
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
+          className="sparkline-draw"
         />
       )}
     </svg>

@@ -52,7 +52,7 @@ export function DunkStage({
         </div>
 
         <div className="absolute bottom-6 left-6">
-          <div className="flex h-16 w-36 items-center justify-center rounded-xl border border-dashed border-border text-[10px] uppercase tracking-wider text-muted">
+          <div className="flex h-16 w-36 items-center justify-center rounded-xl border border-dashed border-border text-micro uppercase tracking-wider text-muted">
             Import spot
           </div>
         </div>
@@ -83,12 +83,12 @@ export function DunkStage({
                 strokeWidth="1"
               />
             </svg>
-            <p className="relative truncate font-mono text-[11px] font-semibold">{fileName}</p>
-            <p className="relative text-[10px] opacity-80">
+            <p className="relative truncate font-mono text-fine font-semibold">{fileName}</p>
+            <p className="relative text-micro opacity-80">
               {recordCount} {recordCount === 1 ? 'record' : 'records'}
             </p>
             {error && (
-              <p className="relative mt-1 line-clamp-2 rounded bg-bg px-1.5 py-1 text-[10px] font-medium text-text">
+              <p className="relative mt-1 line-clamp-2 rounded bg-bg px-1.5 py-1 text-micro font-medium text-text">
                 {error}
               </p>
             )}

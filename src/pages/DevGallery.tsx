@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/useToast'
 import { PageHeader, SectionHeader } from '@/components/ui/PageHeader'
 import { EvidenceTrail, type EvidenceNode } from '@/components/nexum/EvidenceTrail'
 import { FindingCard } from '@/components/nexum/FindingCard'
+import { DecisionCard } from '@/components/decisions/DecisionCard'
 import { LinkedText } from '@/components/nexum/LinkedText'
 import { RecordChip } from '@/components/nexum/RecordChip'
 import { RecordDrawer } from '@/components/nexum/RecordDrawer'
@@ -260,7 +261,7 @@ export default function DevGallery() {
           {SWATCHES.map((swatch) => (
             <div key={swatch.label} className="rounded-md border border-border bg-surface p-2">
               <span className={`block h-10 rounded-sm border border-border ${swatch.className}`} />
-              <p className="mt-1.5 font-mono text-[10px] text-text-muted">{swatch.label}</p>
+              <p className="mt-1.5 font-mono text-micro text-text-muted">{swatch.label}</p>
             </div>
           ))}
         </div>
@@ -624,6 +625,113 @@ export default function DevGallery() {
           </div>
         </Section>
       </div>
+
+      <Section title="Decisions" description="Decision cards in each status and kind.">
+        <div className="space-y-3">
+          <DecisionCard
+            item={{
+              id: 'gallery-decided',
+              projectId: 'gallery',
+              kind: 'decided',
+              status: 'accepted',
+              title: 'Decommission Elasticsearch and move search to Postgres',
+              summary: 'Move product search to Postgres full-text.',
+              rationale: 'Hosting cost exceeded usage.',
+              decidedAt: '2026-03-10',
+              owner: 'Asha',
+              strength: 'strong',
+              origin: 'detected',
+              subject: 'elasticsearch',
+              evidenceHash: 'gallery-hash',
+              supersededBy: null,
+              supersededByTitle: null,
+              reviewNote: null,
+              reviewedAt: null,
+              resolvedAt: null,
+              createdAt: '2026-03-01',
+              updatedAt: '2026-03-01',
+              sources: [
+                {
+                  recordId: 'MEETING-002',
+                  refId: 'MEETING-002',
+                  type: 'meeting',
+                  title: 'Search cost review',
+                  status: 'held',
+                  owner: 'Asha',
+                  occurredAt: '2026-03-04T09:00:00.000Z',
+                  excerpt: 'Decision: decommission Elasticsearch.',
+                  label: null,
+                  position: 0,
+                  role: 'source',
+                },
+              ],
+              implementation: [
+                {
+                  recordId: 'PR-005',
+                  refId: 'PR-005',
+                  type: 'pr',
+                  title: 'Remove Elasticsearch',
+                  status: 'merged',
+                  owner: 'Asha',
+                  occurredAt: '2026-03-11T09:00:00.000Z',
+                  excerpt: null,
+                  label: null,
+                  position: 0,
+                  role: 'implementation',
+                },
+              ],
+              implementationStatus: 'code_recorded',
+              caveat: 'Decided in the records. Code may be merged, but merged code is not evidence of deployment.',
+              relatedFindings: [],
+            }}
+            selected={false}
+            onOpen={() => undefined}
+            onAccept={() => undefined}
+            onEdit={() => undefined}
+            onReject={() => undefined}
+            onSupersede={() => undefined}
+            onOpenRef={() => undefined}
+            onOpenFinding={() => undefined}
+          />
+          <DecisionCard
+            item={{
+              id: 'gallery-open',
+              projectId: 'gallery',
+              kind: 'open',
+              status: 'candidate',
+              title: 'Should idempotency keys be required for all payment webhooks?',
+              summary: null,
+              rationale: null,
+              decidedAt: null,
+              owner: 'Kavya',
+              strength: 'weak',
+              origin: 'detected',
+              subject: 'idempotency',
+              evidenceHash: null,
+              supersededBy: null,
+              supersededByTitle: null,
+              reviewNote: null,
+              reviewedAt: null,
+              resolvedAt: null,
+              createdAt: '2026-03-01',
+              updatedAt: '2026-03-01',
+              sources: [],
+              implementation: [],
+              implementationStatus: 'none',
+              caveat: null,
+              relatedFindings: [],
+            }}
+            selected={false}
+            onOpen={() => undefined}
+            onAccept={() => undefined}
+            onEdit={() => undefined}
+            onReject={() => undefined}
+            onSupersede={() => undefined}
+            onOpenRef={() => undefined}
+            onOpenFinding={() => undefined}
+          />
+        </div>
+      </Section>
 
       <Section title="RecordDrawer" description="Escape closes it, Tab is trapped, and refs inside the body stay clickable.">
         <Button variant="secondary" onClick={() => open('ARCH-001')}>

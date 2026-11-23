@@ -12,6 +12,7 @@ import { cacheKeys, invalidateCache } from '@/lib/api/cache'
 import { listFindingsWithEvidence, type FindingWithEvidence } from '@/lib/api/analysis'
 import { listLatestReviewsForFindings, type ReviewRecord } from '@/lib/api/reviews'
 import { evidenceStateOrder, evidenceStates } from '@/lib/evidence'
+import { staggerStyle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import type { ProjectAnalysisInfo, ProjectSummaryData } from '@/lib/api/projects'
 
@@ -153,12 +154,16 @@ export function FindingsTab({
   }
 
   const stateTiles = (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {evidenceStateOrder.map((state) => {
+    <div className="motion-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {evidenceStateOrder.map((state, index) => {
         const meta = evidenceStates[state]
 
         return (
-          <div key={state} className="rounded-xl border border-border bg-surface p-3">
+          <div
+            key={state}
+            className="rounded-xl border border-border bg-surface p-3"
+            style={staggerStyle(index)}
+          >
             <div className="flex items-center gap-2">
               <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', meta.dotClassName)} />
               <span className="text-xs font-medium text-text">{meta.label}</span>
@@ -166,7 +171,7 @@ export function FindingsTab({
             <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-text">
               {counts ? counts[state] : '—'}
             </p>
-            <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">{meta.description}</p>
+            <p className="mt-0.5 line-clamp-2 text-fine text-muted">{meta.description}</p>
           </div>
         )
       })}

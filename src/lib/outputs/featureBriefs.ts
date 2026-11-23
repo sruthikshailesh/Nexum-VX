@@ -208,6 +208,20 @@ function threadBrief(thread: Thread, input: GenerationInput): string[] {
 
   lines.push(...(questions.length > 0 ? questions : ['None']))
 
+  const threadDecisions = input.decisions.filter((decision) =>
+    decision.sources.some((source) => refs.has(source.refId)),
+  )
+
+  lines.push('', '### Decisions', '')
+
+  if (threadDecisions.length === 0) {
+    lines.push('None')
+  } else {
+    for (const decision of threadDecisions) {
+      lines.push(`- ${decision.title} (${decision.status})`)
+    }
+  }
+
   lines.push('', '### Thread records', '', ...recordsIndexTable(thread.records))
 
   return lines

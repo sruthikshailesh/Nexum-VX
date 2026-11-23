@@ -26,7 +26,10 @@ export function SegmentedBar({ segments, label, className }: SegmentedBarProps) 
     <div
       role="img"
       aria-label={description}
-      className={cn('flex h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}
+      className={cn(
+        'motion-grow flex h-1.5 w-full overflow-hidden rounded-full bg-surface-2',
+        className,
+      )}
     >
       {total === 0 ? (
         <span aria-hidden className="h-full w-full bg-border" />

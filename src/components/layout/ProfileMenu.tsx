@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { useOverlayLayer } from '@/hooks/useOverlayLayer'
 import { useToast } from '@/hooks/useToast'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { useProjects } from '@/hooks/useProjects'
@@ -50,6 +51,8 @@ export function ProfileMenu() {
 
   const containerRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const isTopLayer = useOverlayLayer(open)
 
   useEffect(() => {
     if (!open || !user) return
@@ -127,11 +130,15 @@ export function ProfileMenu() {
   useEffect(() => {
     if (!open) return
     const handler = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key !== 'Escape') return
+      // Only the topmost overlay reacts, and focus returns to the trigger.
+      if (!isTopLayer()) return
+      setOpen(false)
+      triggerRef.current?.focus()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [open])
+  }, [open, isTopLayer])
 
   const handleSignOut = async () => {
     const result = await signOut()
@@ -151,6 +158,7 @@ export function ProfileMenu() {
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
@@ -160,7 +168,7 @@ export function ProfileMenu() {
         {avatarUrl ? (
           <img src={avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
         ) : (
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-fill text-xs font-semibold text-primary">
             {initial}
           </span>
         )}
@@ -171,14 +179,14 @@ export function ProfileMenu() {
         <div
           ref={menuRef}
           role="menu"
-          className="absolute right-0 top-full z-dropdown mt-2 w-[280px] rounded-xl border border-border bg-surface-2 p-2 shadow-lg"
+          className="absolute right-0 top-full z-dropdown mt-2 w-[280px] rounded-xl border border-border bg-surface-2 p-2 shadow-e2"
         >
           {/* Header */}
           <div className="flex items-start gap-3 px-2 py-2">
             {avatarUrl ? (
               <img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
             ) : (
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-fill text-sm font-semibold text-primary">
                 {initial}
               </span>
             )}
@@ -186,7 +194,7 @@ export function ProfileMenu() {
               <p className="truncate text-sm font-semibold text-text">{displayName}</p>
               {handle && <p className="truncate text-xs text-muted">@{handle}</p>}
               <p className="truncate text-xs text-muted">{user?.email}</p>
-              <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] text-muted">
+              <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-0.5 text-micro text-muted">
                 <span className="truncate">{workspace?.name ?? 'Workspace'}</span>
                 <span className="text-muted">· Owner</span>
               </div>
@@ -290,7 +298,7 @@ function MenuItem({ icon: Icon, label, badge, badgeGold, onClick }: MenuItemProp
       {badge !== undefined && badge > 0 && (
         <span
           className={cn(
-            'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+            'rounded-full px-2 py-0.5 text-micro font-semibold',
             badgeGold ? 'bg-gold-soft text-gold' : 'bg-surface text-text-faint',
           )}
         >

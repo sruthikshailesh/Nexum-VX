@@ -63,7 +63,7 @@ export function ProjectStats({ projectId, summary, loading }: ProjectStatsProps)
           to={stat.to}
           className="min-w-0 rounded-xl border border-border bg-surface p-3 transition-colors hover:border-primary-border"
         >
-          <dt className="text-[10px] font-medium uppercase tracking-wider text-muted">
+          <dt className="text-micro font-medium uppercase tracking-wider text-muted">
             {stat.label}
           </dt>
           <dd className="mt-1 min-w-0">

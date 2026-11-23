@@ -88,7 +88,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
                 />
               ))}
             </div>
-            <span className="w-12 text-right text-[10px] uppercase tracking-wider text-muted">
+            <span className="w-12 text-right text-micro uppercase tracking-wider text-muted">
               {PASSWORD_STRENGTH_LABELS[score]}
             </span>
           </div>

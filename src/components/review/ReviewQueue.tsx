@@ -20,6 +20,8 @@ import { bulkReview, mapReviewError, type ReviewRecord } from '@/lib/api/reviews
 import type { FindingWithEvidence } from '@/lib/api/analysis'
 import { evidenceStateOrder, evidenceStates } from '@/lib/evidence'
 import { findingTypeLabels } from '@/lib/findings'
+import { staggerStyle } from '@/lib/motion'
+import { cn } from '@/lib/utils'
 import {
   NOTE_MAX,
   REVIEW_REASONS,
@@ -36,6 +38,11 @@ const STATE_ORDER: Record<EvidenceState, number> = {
   unknown: 1,
   partial: 2,
   verified: 3,
+}
+
+function compareFindings(a: FindingWithEvidence, b: FindingWithEvidence): number {
+  const byState = STATE_ORDER[a.finding.state] - STATE_ORDER[b.finding.state]
+  return byState !== 0 ? byState : a.finding.title.localeCompare(b.finding.title)
 }
 
 interface ReviewQueueProps {
@@ -75,6 +82,8 @@ export function ReviewQueue({
   const [overrides, setOverrides] = useState<Record<string, ReviewFieldsSnapshot>>({})
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [pulseId, setPulseId] = useState<string | null>(null)
+  const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set())
 
   const [bulkDecision, setBulkDecision] = useState<'accepted' | 'rejected' | null>(null)
   const [bulkNote, setBulkNote] = useState('')
@@ -87,6 +96,16 @@ export function ReviewQueue({
     snapshot: ReviewFieldsSnapshot
     previous: ReviewRecord | null
   } | null>(null)
+  const motionTimers = useRef<number[]>([])
+
+  // Never leave a motion timer running after the queue unmounts.
+  useEffect(() => {
+    const timers = motionTimers.current
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer))
+      timers.length = 0
+    }
+  }, [])
 
   const onOptimistic = useCallback((findingId: string, fields: ReviewFieldsSnapshot) => {
     setOverrides((current) => ({ ...current, [findingId]: fields }))
@@ -107,6 +126,28 @@ export function ReviewQueue({
     onStale,
     onCommitted: (finding, snapshot, previous) => {
       lastActionRef.current = { finding, snapshot, previous }
+      // A short success pulse, then a smooth collapse for a rejected card
+      // that the pending filter is about to remove.
+      setPulseId(finding.id)
+      motionTimers.current.push(
+        window.setTimeout(
+          () => setPulseId((current) => (current === finding.id ? null : current)),
+          640,
+        ),
+      )
+
+      if (snapshot.review_status === 'rejected' && reviewFilter === 'pending') {
+        setLeavingIds((current) => new Set(current).add(finding.id))
+        motionTimers.current.push(
+          window.setTimeout(() => {
+            setLeavingIds((current) => {
+              const next = new Set(current)
+              next.delete(finding.id)
+              return next
+            })
+          }, 300),
+        )
+      }
     },
   })
 
@@ -137,12 +178,20 @@ export function ReviewQueue({
         })
         .filter((item) => (stateFilter === 'all' ? true : item.finding.state === stateFilter))
         .filter((item) => (typeFilter === 'all' ? true : item.finding.type === typeFilter))
-        .sort((a, b) => {
-          const byState = STATE_ORDER[a.finding.state] - STATE_ORDER[b.finding.state]
-          return byState !== 0 ? byState : a.finding.title.localeCompare(b.finding.title)
-        }),
+        .sort(compareFindings),
     [merged, reviewFilter, stateFilter, typeFilter],
   )
+
+  // A rejected card stays mounted for the length of its collapse animation.
+  const displayed = useMemo(() => {
+    if (leavingIds.size === 0) return visible
+    const extra = merged.filter(
+      (item) =>
+        leavingIds.has(item.finding.id) &&
+        !visible.some((entry) => entry.finding.id === item.finding.id),
+    )
+    return extra.length === 0 ? visible : [...visible, ...extra].sort(compareFindings)
+  }, [visible, merged, leavingIds])
 
   const focused = visible.find((item) => item.finding.id === focusedId) ?? null
 
@@ -368,7 +417,7 @@ export function ReviewQueue({
             setSelection(new Set())
           }}
           aria-label="Filter findings by state"
-          className="h-9 rounded-lg border border-border bg-bg px-2.5 text-sm text-text focus:border-primary focus:outline-none"
+          className="h-9 rounded-lg border border-border-field bg-bg px-2.5 text-sm text-text focus:border-primary focus:outline-none"
         >
           <option value="all">All states</option>
           {evidenceStateOrder.map((state) => (
@@ -385,7 +434,7 @@ export function ReviewQueue({
             setSelection(new Set())
           }}
           aria-label="Filter findings by type"
-          className="h-9 rounded-lg border border-border bg-bg px-2.5 text-sm text-text focus:border-primary focus:outline-none"
+          className="h-9 rounded-lg border border-border-field bg-bg px-2.5 text-sm text-text focus:border-primary focus:outline-none"
         >
           <option value="all">All types</option>
           {(Object.keys(findingTypeLabels) as FindingType[]).map((type) => (
@@ -395,7 +444,7 @@ export function ReviewQueue({
           ))}
         </select>
 
-        <span className="text-xs text-muted">
+        <span className="text-xs tabular text-muted">
           {visible.length} of {merged.length} findings
         </span>
 
@@ -411,7 +460,7 @@ export function ReviewQueue({
         )}
       </div>
 
-      {visible.length === 0 ? (
+      {displayed.length === 0 ? (
         merged.length === 0 ? (
           <EmptyState
             icon={SearchCheck}
@@ -449,13 +498,17 @@ export function ReviewQueue({
           />
         )
       ) : (
-        <ul className="space-y-4">
-          {visible.map((item) => {
+        <ul className="motion-stagger space-y-4">
+          {displayed.map((item, index) => {
             const finding = item.finding
             const selectable = finding.review_status === 'pending'
 
             return (
-              <li key={finding.id}>
+              <li
+                key={finding.id}
+                style={staggerStyle(index)}
+                className={cn(leavingIds.has(finding.id) && 'motion-collapse')}
+              >
                 <div
                   role="link"
                   tabIndex={0}
@@ -486,6 +539,7 @@ export function ReviewQueue({
                     selected={focusedId === finding.id || selection.has(finding.id)}
                     selectable={selectable}
                     onToggleSelect={() => toggleSelection(finding.id)}
+                    pulse={pulseId === finding.id}
                   />
                 </div>
               </li>
@@ -568,7 +622,7 @@ export function ReviewQueue({
 function Shortcut({ keys, label }: { keys: string; label: string }) {
   return (
     <li className="flex items-start gap-3">
-      <kbd className="min-w-16 shrink-0 rounded border border-border bg-bg px-2 py-1 text-center font-mono text-[11px] text-muted">
+      <kbd className="min-w-16 shrink-0 rounded border border-border bg-bg px-2 py-1 text-center font-mono text-fine text-muted">
         {keys}
       </kbd>
       <span className="text-muted">{label}</span>

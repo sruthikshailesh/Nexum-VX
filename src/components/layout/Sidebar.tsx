@@ -53,7 +53,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
             'relative flex h-9 w-full items-center rounded-sm text-sm font-medium transition-colors duration-120',
             isCollapsed ? 'justify-center' : 'gap-3 px-3',
             isActive
-              ? 'bg-primary-soft text-primary'
+              ? 'bg-primary-fill text-primary'
               : 'text-text-muted hover:bg-surface-2 hover:text-text',
           )
         }
@@ -66,7 +66,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
             />
             {!isCollapsed && <span className="truncate">{label}</span>}
             {!isCollapsed && item?.badge ? (
-              <span className="tabular ml-auto rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">
+              <span className="tabular ml-auto rounded-full bg-gold-soft px-2 py-0.5 text-micro font-semibold text-gold">
                 {formatCount(item.badge)}
               </span>
             ) : null}
@@ -108,7 +108,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
               <span className="truncate text-small font-semibold uppercase tracking-[0.24em] text-text">
                 NEXUM
               </span>
-              <span className="truncate text-[9px] uppercase tracking-[0.18em] text-text-faint">
+              <span className="truncate text-nano uppercase tracking-[0.18em] text-text-faint">
                 Project Intelligence
               </span>
             </span>
@@ -124,7 +124,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
         {withIndicator && indicatorTop !== null && (
           <span
             aria-hidden
-            className="absolute left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-gold transition-[top] duration-280 ease-nexum"
+            className="absolute left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-gold transition-[top] duration-[var(--motion-spring)] ease-spring"
             style={{ top: indicatorTop }}
           />
         )}

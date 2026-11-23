@@ -6,7 +6,7 @@ export type ChipVariant = 'neutral' | 'primary' | 'gold'
 
 const VARIANT_CLASSES: Record<ChipVariant, string> = {
   neutral: 'border-border bg-surface-2 text-text-muted',
-  primary: 'border-primary-border bg-primary-soft text-primary',
+  primary: 'border-primary-border bg-primary-fill text-primary',
   gold: 'border-gold-border bg-gold-soft text-gold',
 }
 
@@ -38,7 +38,7 @@ export function Chip({
       className={cn(
         'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-small',
         VARIANT_CLASSES[variant],
-        selected && 'border-primary-border bg-primary-soft text-primary',
+        selected && 'border-primary-border bg-primary-fill text-primary',
         interactive &&
           'cursor-pointer transition-colors duration-120 hover:border-primary-border hover:text-text',
         className,

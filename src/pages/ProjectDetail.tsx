@@ -230,7 +230,7 @@ export default function ProjectDetail() {
 
   if (projectLoading && !projectError) {
     return (
-      <div className="space-y-6" role="status" aria-label="Loading project">
+      <div className="motion-crossfade space-y-6" role="status" aria-label="Loading project">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-96 max-w-full" />
@@ -328,7 +328,7 @@ export default function ProjectDetail() {
         role="tabpanel"
         id={`project-panel-${tab}`}
         aria-labelledby={`project-tab-${tab}`}
-        className="space-y-6"
+        className="motion-crossfade space-y-6"
       >
         {tab === 'overview' && (
           <OverviewTab

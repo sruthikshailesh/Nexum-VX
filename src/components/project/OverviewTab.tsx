@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { StatCard } from '@/components/ui/StatCard'
 import {
   Activity,
   ArrowRight,
@@ -30,6 +31,7 @@ import { readChecklistDismissed, writeChecklistDismissed } from '@/lib/projectPr
 import { recordTypeOrder, recordTypes } from '@/lib/record-types'
 import { cn } from '@/lib/utils'
 import type { ProjectActivityKind, ProjectSummaryData } from '@/lib/api/projects'
+import { decisionCardCounts } from '@/lib/api/decisions'
 import { totalFindings } from '@/lib/api/findings'
 import type { RecordType } from '@/types/database'
 
@@ -159,6 +161,16 @@ export function OverviewTab({
       done: summary.documents.handovers > 0,
       action: { label: 'View outputs', onClick: () => onNavigate('outputs') },
     },
+    {
+      key: 'decisions',
+      label: 'Review decisions',
+      detail: 'Confirm decisions found in your records.',
+      done: Boolean(
+        summary.decisions &&
+          (summary.decisions.accepted > 0 || summary.decisions.rejected > 0),
+      ),
+      action: { label: 'Review decisions', onClick: () => { window.location.assign('/decisions') } },
+    },
   ]
 
   const nextStep = steps.find((step) => !step.done)
@@ -204,6 +216,17 @@ export function OverviewTab({
         </Card>
       )}
 
+      {summary.decisions && (
+        <Link to="/decisions" className="block">
+          <StatCard
+            label="Decisions identified"
+            value={decisionCardCounts(summary.decisions).identified}
+            hint={`${decisionCardCounts(summary.decisions).confirmed} confirmed`}
+            tone={decisionCardCounts(summary.decisions).open > 0 ? 'gold' : 'default'}
+          />
+        </Link>
+      )}
+
       {!checklistComplete && !checklistDismissed && (
         <Card>
           <CardHeader className="flex-row items-start justify-between gap-3 pb-3">
@@ -233,7 +256,7 @@ export function OverviewTab({
                     key={step.key}
                     className={cn(
                       'flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2',
-                      isNext ? 'border-primary-border bg-primary-soft' : 'border-border bg-bg',
+                      isNext ? 'border-primary-border bg-primary-fill' : 'border-border bg-bg',
                     )}
                   >
                     {step.done ? (
@@ -255,7 +278,7 @@ export function OverviewTab({
                       </p>
                       <p className="text-xs text-muted">{step.detail}</p>
                     </div>
-                    <span className="text-[10px] uppercase tracking-wider text-muted">
+                    <span className="text-micro uppercase tracking-wider text-muted">
                       {step.done ? 'Done' : 'Not done'}
                     </span>
                   </li>
@@ -391,7 +414,7 @@ export function OverviewTab({
                           <button
                             type="button"
                             onClick={() => onOpenRef(item.refId ?? '')}
-                            className="font-mono text-[11px] text-primary transition-colors hover:text-primary-hover"
+                            className="font-mono text-fine text-primary transition-colors hover:text-primary-hover"
                           >
                             {item.refId}
                           </button>

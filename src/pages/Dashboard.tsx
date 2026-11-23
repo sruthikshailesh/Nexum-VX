@@ -1,9 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, FolderKanban, Plus, Sparkles } from 'lucide-react'
-import { PageHeading } from '@/components/layout/PageHeading'
+import { AlertCircle, ArrowRight, FolderKanban, Plus, Sparkles } from 'lucide-react'
+import { AmbientField } from '@/components/brand/AmbientField'
 import { OverviewPanel } from '@/components/nexum/OverviewPanel'
 import { Button } from '@/components/ui/Button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card, CardContent } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Spinner } from '@/components/ui/Spinner'
 import { useLoadDemo } from '@/hooks/useLoadDemo'
@@ -32,17 +32,50 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeading
-        title="Dashboard"
-        description={
-          activeProject
-            ? `Continuity overview for ${activeProject.name}.`
-            : 'A single view of project continuity and evidence health.'
-        }
-      />
+      <section
+        aria-labelledby="dashboard-title"
+        className="relative overflow-hidden rounded-xl border border-border bg-surface shadow-e1"
+      >
+        <AmbientField intensity="low" mask="radial" />
+        <div className="relative z-10 flex flex-wrap items-end justify-between gap-6 px-6 py-7">
+          <div className="min-w-0 space-y-2">
+            <p className="eyebrow">Dashboard</p>
+            <h1
+              id="dashboard-title"
+              className="min-w-0 truncate text-h1 font-semibold tracking-tight text-text"
+            >
+              {activeProject ? activeProject.name : 'Continuity overview'}
+            </h1>
+            <p className="max-w-2xl text-sm text-text-muted">
+              {activeProject
+                ? (activeProject.description ??
+                  `Continuity overview for ${activeProject.name}.`)
+                : 'A single view of project continuity and evidence health.'}
+            </p>
+          </div>
+
+          {activeProject && (
+            <div className="flex flex-wrap items-end gap-6">
+              <div>
+                <p className="eyebrow">Records</p>
+                <p className="tabular mt-1 font-mono text-h2 font-semibold text-text">
+                  {activeProject.recordCount}
+                </p>
+              </div>
+              <Link
+                to={`/projects/${activeProject.id}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-4 text-sm font-medium text-text transition-colors duration-120 hover:border-primary-border hover:bg-surface-2"
+              >
+                Open project
+                <ArrowRight aria-hidden className="h-4 w-4" />
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
 
       {projectsLoading ? (
-        <div className="flex justify-center rounded-xl border border-border bg-surface py-16">
+        <div className="motion-crossfade flex justify-center rounded-xl border border-border bg-surface py-16">
           <Spinner label="Loading your workspace" />
         </div>
       ) : projectsError ? (
@@ -77,57 +110,28 @@ export default function Dashboard() {
             </div>
           }
         />
-      ) : (
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <Link
-                  to={`/projects/${activeProject.id}`}
-                  className="transition-colors hover:text-primary"
-                >
-                  {activeProject.name}
-                </Link>
-              </CardTitle>
-              <CardDescription>
-                {activeProject.description ?? 'No description yet.'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap items-center gap-6 text-xs text-muted">
-              <span className="font-mono">
-                {activeProject.recordCount} {activeProject.recordCount === 1 ? 'record' : 'records'}
-              </span>
-              <Link
-                to={`/projects/${activeProject.id}`}
-                className="font-medium text-primary transition-colors hover:text-primary-hover"
-              >
-                Open project
-              </Link>
-            </CardContent>
-          </Card>
-
-          {overviewLoading ? (
-            <div className="flex justify-center rounded-xl border border-border bg-surface py-12">
-              <Spinner label="Loading project overview" />
+      ) : overviewLoading ? (
+        <div className="motion-crossfade flex justify-center rounded-xl border border-border bg-surface py-12">
+          <Spinner label="Loading project overview" />
+        </div>
+      ) : overviewError ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
+            <AlertCircle aria-hidden className="h-6 w-6 text-evidence-conflicting" />
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-text">Overview could not be loaded</p>
+              <p className="mx-auto max-w-md text-sm text-muted">{overviewError}</p>
             </div>
-          ) : overviewError ? (
-            <Card>
-              <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-                <AlertCircle aria-hidden className="h-6 w-6 text-evidence-conflicting" />
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-text">Overview could not be loaded</p>
-                  <p className="mx-auto max-w-md text-sm text-muted">{overviewError}</p>
-                </div>
-                <Button variant="secondary" onClick={refreshOverview}>
-                  Try again
-                </Button>
-              </CardContent>
-            </Card>
-          ) : overview ? (
-            <OverviewPanel overview={overview} onOpenRef={openFromActiveProject} />
-          ) : null}
-        </>
-      )}
+            <Button variant="secondary" onClick={refreshOverview}>
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
+      ) : overview ? (
+        <div className="motion-crossfade">
+          <OverviewPanel overview={overview} onOpenRef={openFromActiveProject} />
+        </div>
+      ) : null}
     </div>
   )
 }

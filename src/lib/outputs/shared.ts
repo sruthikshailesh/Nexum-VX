@@ -172,7 +172,12 @@ export function computeSourceHash(input: GenerationInput): string {
     .sort()
     .join(';')
 
-  return cyrb53(`findings::${findings}::records::${records}`)
+  const decisions = [...input.decisions]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((decision) => [decision.id, decision.title, decision.status, decision.rationale ?? '', decision.evidenceHash ?? ''].join('|'))
+    .join(';')
+
+  return cyrb53(`findings::${findings}::records::${records}::decisions::${decisions}`)
 }
 
 export function sortedRecords(records: OutputRecord[]): OutputRecord[] {

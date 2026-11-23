@@ -27,7 +27,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
       <span
         aria-hidden
         className={cn(
-          'mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border border-border-strong bg-bg',
+          'mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-border-field bg-bg',
           'transition-[background-color,border-color,box-shadow] duration-120 ease-nexum',
           'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary',
           'peer-checked:border-primary peer-checked:bg-primary',

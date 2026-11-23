@@ -149,7 +149,7 @@ export function Select({
             'disabled:cursor-not-allowed disabled:opacity-60',
             'focus:border-primary focus:outline-none focus:shadow-[0_0_0_3px_var(--primary-soft)]',
             'focus-visible:outline-none',
-            error ? 'border-evidence-conflicting' : 'border-border',
+            error ? 'border-evidence-conflicting' : 'border-border-field',
           )}
         >
           <span className={cn('min-w-0 flex-1 truncate', selected ? 'text-text' : 'text-text-faint')}>
@@ -173,7 +173,7 @@ export function Select({
             className="absolute left-0 right-0 top-full z-dropdown mt-1 max-h-64 overflow-y-auto rounded-md border border-border-strong bg-surface-3 p-1 shadow-e2"
           >
             {options.length === 0 ? (
-              <p className="px-2.5 py-2 text-small text-text-faint">No options</p>
+              <p className="px-2.5 py-2 text-small text-text-muted">No options</p>
             ) : (
               options.map((option, index) => {
                 const isSelected = option.value === value
@@ -190,7 +190,7 @@ export function Select({
                     onClick={() => commit(option)}
                     className={cn(
                       'flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-sm transition-colors duration-120',
-                      index === highlighted ? 'bg-primary-soft text-text' : 'text-text-muted',
+                      index === highlighted ? 'bg-primary-fill text-text' : 'text-text-muted',
                       option.disabled && 'cursor-not-allowed opacity-50',
                     )}
                   >

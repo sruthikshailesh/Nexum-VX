@@ -141,7 +141,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                             action.onClick()
                             dismiss(item.id)
                           }}
-                          className="rounded-sm border border-primary-border bg-primary-soft px-2 py-1 text-small font-medium text-primary transition-colors duration-120 hover:border-primary hover:text-primary-hover"
+                          className="rounded-sm border border-primary-border bg-primary-fill px-2 py-1 text-small font-medium text-primary transition-colors duration-120 hover:border-primary hover:text-primary-hover"
                         >
                           {action.label}
                         </button>

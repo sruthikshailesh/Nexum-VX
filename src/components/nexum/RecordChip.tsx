@@ -19,7 +19,7 @@ export function RecordChip({ refId, onOpen, known = true, className }: RecordChi
   const interactive = Boolean(onOpen) && known && type !== null
 
   const classes = cn(
-    'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] leading-4',
+    'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-fine leading-4',
     meta && known ? meta.chipClassName : 'border-border bg-surface-2 text-muted',
     className,
   )

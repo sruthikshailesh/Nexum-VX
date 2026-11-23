@@ -411,7 +411,7 @@ export default function DocumentDetail() {
                   onClick={() => setMode('preview')}
                   className={
                     mode === 'preview'
-                      ? 'flex h-8 items-center gap-1 bg-primary-soft px-2.5 text-xs font-medium text-primary'
+                      ? 'flex h-8 items-center gap-1 bg-primary-fill px-2.5 text-xs font-medium text-primary'
                       : 'flex h-8 items-center gap-1 px-2.5 text-xs text-muted hover:bg-surface-2 hover:text-text'
                   }
                 >
@@ -428,7 +428,7 @@ export default function DocumentDetail() {
                   disabled={locked}
                   className={
                     mode === 'edit'
-                      ? 'flex h-8 items-center gap-1 bg-primary-soft px-2.5 text-xs font-medium text-primary'
+                      ? 'flex h-8 items-center gap-1 bg-primary-fill px-2.5 text-xs font-medium text-primary'
                       : 'flex h-8 items-center gap-1 px-2.5 text-xs text-muted hover:bg-surface-2 hover:text-text disabled:cursor-not-allowed disabled:opacity-50'
                   }
                 >
@@ -550,7 +550,7 @@ export default function DocumentDetail() {
                         {finding.title}
                       </Link>
                       {finding.state && (
-                        <span className="text-[11px] text-muted">
+                        <span className="text-fine text-muted">
                           {evidenceStates[finding.state].label}
                         </span>
                       )}
@@ -560,7 +560,7 @@ export default function DocumentDetail() {
               )}
 
               <div className="border-t border-border pt-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                <p className="text-micro font-semibold uppercase tracking-wider text-muted">
                   Not included
                 </p>
                 <p className="mt-1 text-xs text-muted">
@@ -575,7 +575,7 @@ export default function DocumentDetail() {
 
           {document.approval_note && (
             <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+              <p className="text-micro font-semibold uppercase tracking-wider text-muted">
                 Approval note
               </p>
               <p className="mt-1 text-xs text-text">{document.approval_note}</p>

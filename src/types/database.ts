@@ -453,6 +453,95 @@ export type DocumentUpdate = {
   superseded?: boolean
 }
 
+export type DecisionKind = 'decided' | 'open'
+export type DecisionStatus = 'candidate' | 'accepted' | 'rejected' | 'superseded'
+export type DecisionStrength = 'strong' | 'weak'
+export type DecisionOrigin = 'detected' | 'manual'
+export type DecisionRecordRole = 'source' | 'implementation' | 'related'
+export type DecisionAction =
+  | 'accept'
+  | 'reject'
+  | 'restore'
+  | 'supersede'
+  | 'unsupersede'
+  | 'edit'
+
+export type DecisionRow = {
+  id: string
+  project_id: string
+  kind: DecisionKind
+  status: DecisionStatus
+  title: string
+  summary: string | null
+  rationale: string | null
+  decided_at: string | null
+  owner: string | null
+  strength: DecisionStrength | null
+  origin: DecisionOrigin
+  fingerprint: string | null
+  subject: string
+  evidence_hash: string | null
+  superseded_by: string | null
+  review_note: string | null
+  reviewed_at: string | null
+  reviewed_by: string | null
+  resolved_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type DecisionRecordRow = {
+  decision_id: string
+  record_id: string
+  role: DecisionRecordRole
+  excerpt: string | null
+  label: string | null
+  position: number
+}
+
+export type DecisionEventRow = {
+  id: string
+  decision_id: string
+  event: string
+  actor: string | null
+  note: string | null
+  data: Json
+  created_at: string
+}
+
+export type DecisionRunRow = {
+  id: string
+  project_id: string
+  created_at: string
+  records_scanned: number
+  found: number
+  created: number
+  updated: number
+  resolved: number
+  triggered_by: string | null
+}
+
+export type AcceptedDecisionRecordRow = {
+  record_id: string
+  role: DecisionRecordRole
+  excerpt: string | null
+  label: string | null
+  position: number
+  ref_id: string | null
+  type: RecordType
+  title: string
+  body: string | null
+  status: string | null
+  owner: string | null
+  occurred_at: string | null
+}
+
+export type AcceptedDecisionRow = DecisionRow & {
+  superseded_by_title: string | null
+  records: AcceptedDecisionRecordRow[]
+}
+
 export type AnalysisRunStatus = 'running' | 'succeeded' | 'failed'
 
 export type AnalysisRunRow = {
@@ -584,6 +673,30 @@ export type Database = {
         Update: AnalysisRunUpdate
         Relationships: []
       }
+      decisions: {
+        Row: DecisionRow
+        Insert: Partial<DecisionRow> & { project_id: string; kind: DecisionKind; title: string }
+        Update: Partial<DecisionRow>
+        Relationships: []
+      }
+      decision_records: {
+        Row: DecisionRecordRow
+        Insert: DecisionRecordRow
+        Update: Partial<DecisionRecordRow>
+        Relationships: []
+      }
+      decision_events: {
+        Row: DecisionEventRow
+        Insert: Omit<DecisionEventRow, 'id' | 'created_at'> & { id?: string; created_at?: string }
+        Update: Partial<DecisionEventRow>
+        Relationships: []
+      }
+      decision_runs: {
+        Row: DecisionRunRow
+        Insert: Partial<DecisionRunRow> & { project_id: string }
+        Update: Partial<DecisionRunRow>
+        Relationships: []
+      }
     }
     Views: {
       v_reviewed_findings: {
@@ -608,6 +721,10 @@ export type Database = {
           updated_at: string
           evidence: Json
         }
+        Relationships: []
+      }
+      v_accepted_decisions: {
+        Row: AcceptedDecisionRow
         Relationships: []
       }
     }
@@ -643,6 +760,41 @@ export type Database = {
       }
       approve_document: {
         Args: { p_document_id: string; p_note?: string | null }
+        Returns: Json
+      }
+      upsert_decision_candidates: {
+        Args: { p_project_id: string; p_items: Json }
+        Returns: Json
+      }
+      review_decision: {
+        Args: {
+          p_decision_id: string
+          p_action: DecisionAction
+          p_note?: string | null
+          p_title?: string | null
+          p_summary?: string | null
+          p_rationale?: string | null
+          p_decided_at?: string | null
+          p_owner?: string | null
+          p_superseded_by?: string | null
+        }
+        Returns: Json
+      }
+      create_manual_decision: {
+        Args: {
+          p_project_id: string
+          p_kind: DecisionKind
+          p_title: string
+          p_summary: string | null
+          p_rationale: string | null
+          p_decided_at: string | null
+          p_owner: string | null
+          p_refs: string[]
+        }
+        Returns: Json
+      }
+      decision_counts: {
+        Args: { p_project_id: string }
         Returns: Json
       }
     }

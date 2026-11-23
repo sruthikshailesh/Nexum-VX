@@ -12,6 +12,7 @@ import { cacheKeys } from '@/lib/api/cache'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { generateDocument, getOutputsOverview } from '@/lib/api/documents'
 import { formatDate } from '@/lib/format'
+import { staggerStyle } from '@/lib/motion'
 import { OUTPUT_DESCRIPTIONS, OUTPUT_LABELS, OUTPUT_KINDS } from '@/lib/outputs'
 import { projectTabPath } from '@/lib/projectTabs'
 import type { DocKind, DocumentRow, Json } from '@/types/database'
@@ -150,7 +151,7 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
             </Link>
           </div>
           <div className="rounded-lg border border-gold-border/60 bg-bg/40 px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-gold">
+            <p className="text-micro font-semibold uppercase tracking-wider text-gold">
               Not included: pending review ({input.pendingCount})
             </p>
             <p className="mt-1 text-xs text-muted">
@@ -164,7 +165,7 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
       )}
 
       {reviewedCount === 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary-border bg-primary-soft px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary-border bg-primary-fill px-4 py-3 text-sm">
           <p className="font-medium text-text">
             Outputs are built from reviewed findings. Review findings first.
           </p>
@@ -177,8 +178,8 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
         </div>
       )}
 
-      <div className="grid gap-3 md:grid-cols-3">
-        {OUTPUT_KINDS.map((kind) => {
+      <div className="motion-stagger grid gap-3 md:grid-cols-3">
+        {OUTPUT_KINDS.map((kind, index) => {
           const Icon = KIND_ICONS[kind]
           const latest = currentVersion(documents, kind)
           const approved = approvedVersion(documents, kind)
@@ -190,7 +191,7 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
           const pending = stats?.pendingExcluded ?? input.pendingCount
 
           return (
-            <Card key={kind} className="flex flex-col">
+            <Card key={kind} style={staggerStyle(index)} className="flex flex-col">
               <CardContent className="flex flex-1 flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -202,7 +203,9 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
                   {!latest ? (
                     <Badge variant="neutral">Not generated</Badge>
                   ) : stale ? (
-                    <Badge variant="accent">Out of date</Badge>
+                    <span className="animate-fade-up">
+                      <Badge variant="accent">Out of date</Badge>
+                    </span>
                   ) : latest.status === 'accepted' ? (
                     <Badge variant="verified">Accepted v{latest.version}</Badge>
                   ) : (
@@ -221,22 +224,23 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
                 <dl className="space-y-1 text-xs text-muted">
                   <div className="flex justify-between gap-2">
                     <dt>Generated</dt>
-                    <dd className="text-text">
+                    <dd className="tabular text-text">
                       {latest ? formatDate(latest.generated_at) : 'Not yet'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt>Approved</dt>
-                    <dd className="text-text">
+                    <dd className="tabular text-text">
                       {approved?.approved_at ? formatDate(approved.approved_at) : 'Not yet'}
                     </dd>
                   </div>
                 </dl>
 
                 <p className="text-xs text-muted">
-                  <span className="font-medium text-text">{included}</span> findings included (
-                  {accepted} accepted, {corrected} corrected),{' '}
-                  <span className="font-medium text-text">{pending}</span> pending not included
+                  <span className="tabular font-medium text-text">{included}</span> findings included (
+                  <span className="tabular">{accepted}</span> accepted,{' '}
+                  <span className="tabular">{corrected}</span> corrected),{' '}
+                  <span className="tabular font-medium text-text">{pending}</span> pending not included
                 </p>
 
                 <div className="mt-auto flex flex-wrap gap-2 pt-1">

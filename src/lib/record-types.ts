@@ -20,7 +20,7 @@ export const recordTypes: Record<RecordType, RecordTypeMeta> = {
   document: {
     label: 'Document',
     icon: FileText,
-    chipClassName: 'border-accent bg-surface-2 text-accent',
+    chipClassName: 'border-border bg-surface-2 text-text',
   },
   meeting: {
     label: 'Meeting',
