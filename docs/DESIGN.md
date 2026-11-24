@@ -206,6 +206,9 @@ for reuse: drifting evidence glyphs on a canvas.
 | Review | `ReviewQueue`, `ReviewProgress`, `ReviewFlow`, `DecisionCard` |
 | Feedback | `EmptyState`, `ErrorState`, `InlineAlert`, illustrations |
 | Brand | `GlyphField`, `AmbientField`, `BrandPanel`, `Wordmark` |
+| Layout | `AppShell`, `PageContainer`, `PageGrid`, `RightRail`, `Sidebar`, `Topbar` |
+| Overview | `OverviewStats`, `HealthCard`, `ReviewQueueCard`, `DecisionsCard`, `OutputsCard`, `WorkloadCard`, `AttentionFeed`, `ActivityHeatmap`, `MapPreview` |
+| Inbox | `InboxBell`, `InboxPanel` |
 
 ## Component conventions
 
@@ -229,3 +232,64 @@ for reuse: drifting evidence glyphs on a canvas.
   accent). It never appears as a generic highlight. Under ~5% of any screen.
 - Rationale is human-written only; NEXUM never infers a rationale.
 - Titles and excerpts are verbatim record text. Nothing claims deployment.
+
+## Layout grid and rail
+
+- `PageContainer` (`src/components/layout/PageLayout.tsx`) caps page content at 1440px;
+the app shell supplies responsive padding (`16` / `24` / `32px`).
+- `PageGrid` is 12 columns from 1280px up: main `8`, `RightRail` `4`. Below 1280px the
+rail stacks under the main column; nothing scrolls horizontally at 360, 768, 1280 or
+1920px.
+- The command center, the project Overview tab, Findings, Decisions and Outputs use the
+container. Only pages with genuinely secondary information use a rail; long tables and
+the map stay full width.
+
+## Overview ratios
+
+Defined once in `src/lib/overview/ratios.ts`; every card shows a muted dash (`—`) and an
+empty track when the denominator is zero.
+
+| Ratio | Numerator | Denominator |
+| --- | --- | --- |
+| Link coverage | records with at least one link, counted with the shared `buildEdges` builder | records with a ref ID |
+| Review progress | open findings whose review status is not `pending` | all open (non-resolved) findings |
+| Verified share | open findings in the `verified` state | all open (non-resolved) findings |
+
+- Activity heatmap: 12 Monday-start weeks (UTC). Records are bucketed by `occurred_at`;
+reviews by the finding's `updated_at` and decisions by `last_detected_at` when available.
+Records without a date are excluded and counted separately. Empty weeks use the muted
+track, non-zero weeks use the primary fill at four intensities, and every cell exposes a
+tooltip with "Week of …: N events".
+- Workload by owner: open issues, tasks and pull requests only. Terminal statuses
+(`done`, `closed`, `merged`, `cancelled`, `resolved`, …) are excluded; missing owners
+bucket as "Unassigned"; ties sort by name; the top five show, with "N more owners".
+- Outputs show a gold "Out of date" chip when a document was generated before the latest
+record change. Status chips are neutral Draft and verified Approved.
+
+## Inbox rules
+
+- `deriveInbox` (`src/lib/inbox/derive.ts`) produces one item per project and kind from
+facts loaded for the 10 most recently active projects: failed analysis run, pending
+reviews (with the conflicting count), stale analysis, findings needing re-review, out of
+date outputs, decision candidates and open decisions.
+- The bell badge counts unseen items only and is gold; at zero it is hidden. Items group
+by project. "Mark as seen" and "Mark all as seen" store the item fingerprint in
+`localStorage` under `nexum.inboxSeen:<userId>`; corrupt or unavailable storage is treated
+as empty.
+- A fingerprint includes the underlying count and, for stale states, the record and run
+hashes. When either changes the item reappears. Seen items stay visible in the panel
+(muted, labelled Seen) but do not count toward the badge.
+- The panel is 360px, `e2` elevation, focus-trapped, closes on Escape (topmost overlay
+only) or a backdrop click, and announces its unread count with `role="status"`. Empty
+state: "You're all caught up." The Overview "Needs your attention" feed reuses the same
+derivation, capped at six items.
+
+## Knowledge map legend
+
+- Node colour is the record type: document muted, meeting primary, issue conflicting,
+task partial, PR verified, commit faint.
+- A ring shows the worst non-resolved finding state for the record (conflicting →
+unknown → partial → verified).
+- Edges are undirected links from the shared builder; dashed edges were declared with
+`blocked_by`. The project Overview preview is static (no pan, zoom or animation); its
+"Open map" button opens the interactive Map tab.

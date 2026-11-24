@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SearchCheck, Scale } from 'lucide-react'
 import { PageHeading } from '@/components/layout/PageHeading'
+import { PageContainer } from '@/components/layout/PageLayout'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
@@ -417,7 +418,7 @@ export default function Decisions() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <PageHeading
         title="Decisions"
         description="Decisions found in your records, confirmed by a person."
@@ -649,6 +650,6 @@ export default function Decisions() {
           </li>
         </ul>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

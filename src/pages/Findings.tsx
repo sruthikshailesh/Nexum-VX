@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SearchCheck } from 'lucide-react'
 import { PageHeading } from '@/components/layout/PageHeading'
+import { PageContainer } from '@/components/layout/PageLayout'
 import { ReviewQueue } from '@/components/review/ReviewQueue'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
@@ -129,16 +130,16 @@ export default function Findings() {
 
   if (!projectId) {
     return (
-      <div className="space-y-6">
+      <PageContainer>
         <PageHeading title="Findings" description="Select a project to view findings." />
-      </div>
+      </PageContainer>
     )
   }
 
   const recordCount = activeProject?.recordCount ?? 0
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <PageHeading
         title="Findings"
         description="Claims reconciled across docs, meetings, issues, pull requests and commits."
@@ -219,7 +220,7 @@ export default function Findings() {
           }
         />
       )}
-    </div>
+    </PageContainer>
   )
 }
 

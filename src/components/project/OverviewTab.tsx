@@ -1,5 +1,14 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { MapPreview } from '@/components/project/MapPreview'
+import { PageGrid } from '@/components/layout/PageLayout'
+import {
+  DecisionsCard,
+  HealthCard,
+  OutputsCard,
+  ReviewQueueCard,
+  WorkloadCard,
+} from '@/components/overview/OverviewRail'
 import { StatCard } from '@/components/ui/StatCard'
 import {
   Activity,
@@ -13,24 +22,22 @@ import {
 } from 'lucide-react'
 import { NoFindingsExplanation } from '@/components/project/NoFindingsExplanation'
 import { ReviewProgress } from '@/components/review/ReviewProgress'
-import { StateLegend } from '@/components/nexum/StateLegend'
 import { projectTabPath, type ProjectTabKey } from '@/lib/projectTabs'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { EvidenceBadge } from '@/components/ui/EvidenceBadge'
-import { SegmentedBar } from '@/components/ui/SegmentedBar'
 import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton'
 import { useCachedResource } from '@/hooks/useCachedResource'
 import { cacheKeys } from '@/lib/api/cache'
 import { listFindingsWithEvidence, type FindingWithEvidence } from '@/lib/api/analysis'
-import { evidenceSegments } from '@/lib/evidence'
 import { formatRelativeTime } from '@/lib/format'
 import { readChecklistDismissed, writeChecklistDismissed } from '@/lib/projectPrefs'
 import { recordTypeOrder, recordTypes } from '@/lib/record-types'
 import { cn } from '@/lib/utils'
 import type { ProjectActivityKind, ProjectSummaryData } from '@/lib/api/projects'
+import type { ProjectFacts } from '@/lib/overview/types'
 import { decisionCardCounts } from '@/lib/api/decisions'
 import { totalFindings } from '@/lib/api/findings'
 import type { RecordType } from '@/types/database'
@@ -63,6 +70,10 @@ interface OverviewTabProps {
   onNavigate: (tab: ProjectTabKey) => void
   onOpenRecords: (type: RecordType) => void
   onOpenRef: (refId: string) => void
+  facts: ProjectFacts | null
+  factsLoading: boolean
+  factsError: string | null
+  onRetryFacts: () => void
 }
 
 export function OverviewTab({
@@ -77,6 +88,10 @@ export function OverviewTab({
   onNavigate,
   onOpenRecords,
   onOpenRef,
+  facts,
+  factsLoading,
+  factsError,
+  onRetryFacts,
 }: OverviewTabProps) {
   const [checklistDismissed, setChecklistDismissed] = useState(() =>
     readChecklistDismissed(projectId),
@@ -190,6 +205,9 @@ export function OverviewTab({
 
   return (
     <div className="space-y-6">
+      <PageGrid
+        main={
+          <>
       {stale && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold-border bg-gold-soft px-4 py-2.5 text-sm text-gold">
           <span>Records changed since the last analysis. Findings may be out of date.</span>
@@ -384,83 +402,84 @@ export function OverviewTab({
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle>Latest activity</CardTitle>
-            <CardDescription>Records, sources, findings, reviews and documents.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {summary.activity.length === 0 ? (
-              <p className="text-sm text-muted">No activity yet.</p>
-            ) : (
-              <ol className="relative space-y-4 border-l border-border pl-4">
-                {summary.activity.map((item) => {
-                  const Icon = ACTIVITY_ICON[item.kind]
+      <MapPreview projectId={projectId} onOpenMap={() => onNavigate('map')} />
 
-                  return (
-                    <li key={item.id} className="relative">
-                      <span
-                        aria-hidden
-                        className="absolute -left-[23px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-border bg-surface"
-                      >
-                        <Icon className="h-2.5 w-2.5 text-muted" />
-                      </span>
-                      <p className="text-xs text-muted">
-                        {ACTIVITY_LABEL[item.kind]} · {formatRelativeTime(item.at)}
-                      </p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        {item.refId ? (
-                          <button
-                            type="button"
-                            onClick={() => onOpenRef(item.refId ?? '')}
-                            className="font-mono text-fine text-primary transition-colors hover:text-primary-hover"
-                          >
-                            {item.refId}
-                          </button>
-                        ) : null}
-                        <span className="min-w-0 truncate text-sm text-text">{item.title}</span>
-                        {item.detail && item.kind !== 'record' && (
-                          <Badge variant="neutral">{item.detail}</Badge>
-                        )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle>Latest activity</CardTitle>
+          <CardDescription>Records, sources, findings, reviews and documents.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {summary.activity.length === 0 ? (
+            <p className="text-sm text-muted">No activity yet.</p>
+          ) : (
+            <ol className="relative space-y-4 border-l border-border pl-4">
+              {summary.activity.map((item) => {
+                const Icon = ACTIVITY_ICON[item.kind]
+
+                return (
+                  <li key={item.id} className="relative">
+                    <span
+                      aria-hidden
+                      className="absolute -left-[23px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-border bg-surface"
+                    >
+                      <Icon className="h-2.5 w-2.5 text-muted" />
+                    </span>
+                    <p className="text-xs text-muted">
+                      {ACTIVITY_LABEL[item.kind]} · {formatRelativeTime(item.at)}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                      {item.refId ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenRef(item.refId ?? '')}
+                          className="font-mono text-fine text-primary transition-colors hover:text-primary-hover"
+                        >
+                          {item.refId}
+                        </button>
+                      ) : null}
+                      <span className="min-w-0 truncate text-sm text-text">{item.title}</span>
+                      {item.detail && item.kind !== 'record' && (
+                        <Badge variant="neutral">{item.detail}</Badge>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </CardContent>
+      </Card>
+          </>
+        }
+        rail={
+          <>
+            {factsError && (
+              <Card>
+                <CardContent className="space-y-2">
+                  <p className="text-sm text-muted">{factsError}</p>
+                  <Button size="sm" variant="secondary" onClick={onRetryFacts}>
+                    Retry
+                  </Button>
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle>Knowledge health</CardTitle>
-            <CardDescription>Evidence states across open findings.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <SegmentedBar
-              segments={evidenceSegments(summary.findings)}
-              label="Findings by state"
-              className="h-2"
+            <HealthCard facts={facts} loading={factsLoading} />
+            <ReviewQueueCard
+              facts={facts}
+              loading={factsLoading}
+              findingsHref={projectTabPath(projectId, 'findings')}
             />
-            {findingsTotal === 0 && (
-              <p className="text-xs text-muted">
-                {summary.latestRun
-                  ? 'The latest analysis produced no findings.'
-                  : 'Findings appear after analysis runs.'}
-              </p>
-            )}
-            <StateLegend counts={summary.findings} />
-            <Link
-              to={projectTabPath(projectId, 'findings')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover"
-            >
-              Open findings
-              <ArrowRight aria-hidden className="h-3 w-3" />
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+            <DecisionsCard facts={facts} loading={factsLoading} />
+            <OutputsCard
+              facts={facts}
+              loading={factsLoading}
+              outputsHref={projectTabPath(projectId, 'outputs')}
+            />
+            <WorkloadCard facts={facts} loading={factsLoading} />
+          </>
+        }
+      />
     </div>
   )
 }

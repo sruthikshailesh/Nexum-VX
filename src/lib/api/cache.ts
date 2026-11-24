@@ -44,4 +44,7 @@ export const cacheKeys = {
   documents: (projectId: string) => `project-documents:${projectId}`,
   records: (projectId: string, filters: string) => `project-records:${projectId}:${filters}`,
   refIds: (projectId: string) => `project-ref-ids:${projectId}`,
+  mapPreview: (projectId: string) => `project-map-preview:${projectId}`,
+  workspaceOverview: (projectIds: string[]) =>
+    `project-workspace-overview:${[...projectIds].sort().join(',')}`,
 }

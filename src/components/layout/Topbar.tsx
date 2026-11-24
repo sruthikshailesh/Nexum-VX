@@ -4,6 +4,7 @@ import { ChevronRight, HelpCircle, Menu, Search } from 'lucide-react'
 import { useProjects } from '@/hooks/useProjects'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { getPageTitle } from '@/lib/navigation'
+import { InboxBell } from '@/components/inbox/InboxBell'
 import { ProfileMenu } from '@/components/layout/ProfileMenu'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { Kbd } from '@/components/ui/Kbd'
@@ -109,6 +110,8 @@ export function Topbar({ onMenuClick, paletteOpen, setPaletteOpen }: TopbarProps
           options={projects.map((project) => ({ value: project.id, label: project.name }))}
           className="hidden w-44 shrink-0 sm:block"
         />
+
+        <InboxBell />
 
         <Tooltip content="Help & Documentation" side="bottom">
           <button

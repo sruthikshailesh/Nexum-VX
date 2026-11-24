@@ -14,6 +14,7 @@ import { RecordsTab } from '@/components/project/RecordsTab'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { PageContainer } from '@/components/layout/PageLayout'
 import { useAuth } from '@/hooks/useAuth'
 import { useCachedResource } from '@/hooks/useCachedResource'
 import { useProjects } from '@/hooks/useProjects'
@@ -25,6 +26,7 @@ import { getApiErrorMessage } from '@/lib/api/client'
 import { runAnalysis } from '@/lib/api/analysis'
 import { resetDemo } from '@/lib/api/demo'
 import { getProject, getProjectSummary, type ProjectSummaryData } from '@/lib/api/projects'
+import { useWorkspaceFacts } from '@/hooks/useWorkspaceFacts'
 import { pushRecent } from '@/lib/sidebar/recents'
 import { DEMO_PROJECT } from '@/lib/demo/shopsphere'
 import type { ProjectRow, RecordType } from '@/types/database'
@@ -41,7 +43,12 @@ export default function ProjectDetail() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { workspace } = useWorkspace()
-  const { refresh: refreshProjects, setActiveProjectId, patchProject } = useProjects()
+  const {
+    projects,
+    refresh: refreshProjects,
+    setActiveProjectId,
+    patchProject,
+  } = useProjects()
   const { openRecord } = useRecordPreview()
   const { toast } = useToast()
 
@@ -149,6 +156,9 @@ export default function ProjectDetail() {
   )
   const summary = summaryResource.data
   const refreshSummary = summaryResource.refresh
+
+  const factsResource = useWorkspaceFacts(projects)
+  const projectFacts = factsResource.data?.find((facts) => facts.id === projectId) ?? null
 
   const goToTab = useCallback(
     (next: ProjectTabKey) => {
@@ -296,7 +306,7 @@ export default function ProjectDetail() {
   const recordCount = summary?.recordTotal ?? 0
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <ProjectHeader
         project={project}
         isDemo={isDemo}
@@ -358,6 +368,10 @@ export default function ProjectDetail() {
             onNavigate={goToTab}
             onOpenRecords={openRecordsForType}
             onOpenRef={openRef}
+            facts={projectFacts}
+            factsLoading={factsResource.loading}
+            factsError={factsResource.error}
+            onRetryFacts={factsResource.refresh}
           />
         )}
 
@@ -387,6 +401,6 @@ export default function ProjectDetail() {
         {tab === 'map' && <MapTab projectId={projectId} onOpenRef={openRef} />}
         {tab === 'outputs' && <OutputsTab projectId={projectId} />}
       </div>
-    </div>
+    </PageContainer>
   )
 }

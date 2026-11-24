@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { FileOutput } from 'lucide-react'
 import { PageHeading } from '@/components/layout/PageHeading'
+import { PageContainer } from '@/components/layout/PageLayout'
 import { OutputsTab } from '@/components/project/OutputsTab'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Spinner } from '@/components/ui/Spinner'
@@ -18,7 +19,7 @@ export default function Outputs() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <PageHeading
         title="Outputs"
         description={
@@ -46,6 +47,6 @@ export default function Outputs() {
           }
         />
       )}
-    </div>
+    </PageContainer>
   )
 }

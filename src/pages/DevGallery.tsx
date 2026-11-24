@@ -2,6 +2,22 @@ import { useState, type ReactNode } from 'react'
 import { Download, Plus, Search, Sparkles } from 'lucide-react'
 import { useToast } from '@/hooks/useToast'
 import { PageHeader, SectionHeader } from '@/components/ui/PageHeader'
+import { PageGrid } from '@/components/layout/PageLayout'
+import { ActivityHeatmap } from '@/components/overview/ActivityHeatmap'
+import { AttentionFeed } from '@/components/overview/AttentionFeed'
+import {
+  DecisionsCard,
+  HealthCard,
+  OutputsCard,
+  OverviewStats,
+  ReviewQueueCard,
+  WorkloadCard,
+} from '@/components/overview/OverviewRail'
+import { InboxPanel } from '@/components/inbox/InboxPanel'
+import { MapPreviewFigure } from '@/components/project/MapPreview'
+import { deriveInbox } from '@/lib/inbox/derive'
+import type { ProjectFacts } from '@/lib/overview/types'
+import { layoutMap } from '@/lib/map/layout'
 import { EvidenceTrail, type EvidenceNode } from '@/components/nexum/EvidenceTrail'
 import { FindingCard } from '@/components/nexum/FindingCard'
 import { DecisionCard } from '@/components/decisions/DecisionCard'
@@ -43,6 +59,126 @@ import type { EvidenceState } from '@/types'
  * Dev-only fixtures. Real UI never imports these; the gallery is excluded from
  * production builds.
  */
+const GALLERY_FACTS: ProjectFacts = {
+  id: 'gallery-project',
+  name: 'ShopSphere',
+  activityAt: '2026-11-20T00:00:00.000Z',
+  records: [
+    {
+      refId: 'ARCH-001',
+      type: 'document',
+      title: 'System architecture',
+      body: 'Search depends on ISSUE-005 and PR-007.',
+      metadata: null,
+      status: 'published',
+      owner: 'Asha',
+      occurredAt: '2026-11-04T09:00:00.000Z',
+      updatedAt: '2026-11-18T09:00:00.000Z',
+    },
+    {
+      refId: 'ISSUE-005',
+      type: 'issue',
+      title: 'Remove Elasticsearch',
+      body: null,
+      metadata: null,
+      status: 'in progress',
+      owner: 'Asha',
+      occurredAt: '2026-11-05T09:00:00.000Z',
+      updatedAt: '2026-11-19T09:00:00.000Z',
+    },
+    {
+      refId: 'PR-007',
+      type: 'pr',
+      title: 'Move search to Postgres',
+      body: 'Closes ISSUE-005.',
+      metadata: null,
+      status: 'merged',
+      owner: 'Mika',
+      occurredAt: '2026-11-12T09:00:00.000Z',
+      updatedAt: '2026-11-12T09:00:00.000Z',
+    },
+    {
+      refId: 'TASK-009',
+      type: 'task',
+      title: 'Backfill search index',
+      body: null,
+      metadata: null,
+      status: 'open',
+      owner: null,
+      occurredAt: '2026-11-15T09:00:00.000Z',
+      updatedAt: '2026-11-15T09:00:00.000Z',
+    },
+  ],
+  findings: [
+    {
+      id: 'f1',
+      title: 'Architecture still lists Elasticsearch',
+      state: 'conflicting',
+      reviewStatus: 'pending',
+      resolvedAt: null,
+      createdAt: '2026-11-06T09:00:00.000Z',
+      updatedAt: '2026-11-06T09:00:00.000Z',
+    },
+    {
+      id: 'f2',
+      title: 'Search migration verified',
+      state: 'verified',
+      reviewStatus: 'accepted',
+      resolvedAt: null,
+      createdAt: '2026-11-07T09:00:00.000Z',
+      updatedAt: '2026-11-10T09:00:00.000Z',
+    },
+    {
+      id: 'f3',
+      title: 'Rollback plan unclear',
+      state: 'unknown',
+      reviewStatus: 'pending',
+      resolvedAt: null,
+      createdAt: '2026-11-08T09:00:00.000Z',
+      updatedAt: '2026-11-08T09:00:00.000Z',
+    },
+  ],
+  documents: [
+    { kind: 'handover', status: 'accepted', version: 2, generatedAt: '2026-11-10T09:00:00.000Z' },
+    { kind: 'feature_doc', status: 'draft', version: 1, generatedAt: '2026-11-16T09:00:00.000Z' },
+  ],
+  latestRecordChange: '2026-11-19T09:00:00.000Z',
+  latestRun: {
+    id: 'gallery-run',
+    status: 'failed',
+    finishedAt: '2026-11-17T09:00:00.000Z',
+    error: 'engine timeout',
+  },
+  reviews: { pending: 2, accepted: 4, corrected: 1, rejected: 1, needsRereview: 2, total: 9 },
+  decisions: {
+    candidates: 4,
+    accepted: 2,
+    openAccepted: 1,
+    openCandidates: 2,
+    rejected: 0,
+    superseded: 0,
+    codeRecorded: 1,
+    lastDetectedAt: '2026-11-18T09:00:00.000Z',
+  },
+}
+
+const GALLERY_INBOX = deriveInbox([GALLERY_FACTS])
+
+const GALLERY_MAP = layoutMap(
+  [
+    { ref: 'ARCH-001', type: 'document', title: 'Architecture', links: 2, state: 'verified' },
+    { ref: 'ISSUE-005', type: 'issue', title: 'Remove Elasticsearch', links: 2, state: 'conflicting' },
+    { ref: 'PR-007', type: 'pr', title: 'Postgres search', links: 2, state: 'verified' },
+    { ref: 'TASK-009', type: 'task', title: 'Backfill index', links: 1, state: null },
+  ],
+  [
+    { a: 'ARCH-001', b: 'ISSUE-005', blocked: false },
+    { a: 'ISSUE-005', b: 'PR-007', blocked: false },
+    { a: 'PR-007', b: 'TASK-009', blocked: true },
+  ],
+  { width: 640, height: 320, iterations: 50 },
+)
+
 const FIXTURES: RecordDetail[] = [
   {
     refId: 'ARCH-001',
@@ -730,6 +866,67 @@ export default function DevGallery() {
             onOpenRef={() => undefined}
             onOpenFinding={() => undefined}
           />
+        </div>
+      </Section>
+
+      <Section
+        title="Overview & Inbox"
+        description="Command-center stats, rail cards, heatmap, map preview and the inbox panel (fixtures only)."
+      >
+        <div className="space-y-6">
+          <OverviewStats facts={GALLERY_FACTS} findingsHref="#" decisionsHref="#" />
+          <PageGrid
+            main={
+              <>
+                <div className="rounded-lg border border-border bg-surface p-4">
+                  <p className="eyebrow mb-2">Needs your attention</p>
+                  <AttentionFeed items={GALLERY_INBOX} hideProject />
+                </div>
+                <div className="rounded-lg border border-border bg-surface p-4">
+                  <p className="eyebrow mb-2">Project activity</p>
+                  <ActivityHeatmap
+                    records={GALLERY_FACTS.records}
+                    findings={GALLERY_FACTS.findings}
+                    decisions={GALLERY_FACTS.decisions}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <p className="eyebrow">Knowledge map preview</p>
+                  <MapPreviewFigure nodes={GALLERY_MAP.nodes} edges={GALLERY_MAP.edges} />
+                  <p className="text-xs text-muted">
+                    Static layout: node colour is record type, rings show the worst open finding state.
+                  </p>
+                </div>
+              </>
+            }
+            rail={
+              <>
+                <HealthCard facts={GALLERY_FACTS} />
+                <ReviewQueueCard facts={GALLERY_FACTS} findingsHref="#" />
+                <DecisionsCard facts={GALLERY_FACTS} />
+                <OutputsCard facts={GALLERY_FACTS} outputsHref="#" />
+                <WorkloadCard facts={GALLERY_FACTS} />
+              </>
+            }
+          />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="max-w-[360px]">
+              <p className="eyebrow mb-2">Inbox panel</p>
+              <InboxPanel
+                items={GALLERY_INBOX}
+                seen={new Set([GALLERY_INBOX[0]?.fingerprint ?? ''])}
+                onMark={() => undefined}
+                onMarkAll={() => undefined}
+              />
+            </div>
+            <div className="max-w-[360px]">
+              <p className="eyebrow mb-2">Inbox empty and loading</p>
+              <div className="space-y-3">
+                <InboxPanel items={[]} seen={new Set()} />
+                <InboxPanel items={[]} seen={new Set()} loading />
+              </div>
+            </div>
+          </div>
         </div>
       </Section>
 
