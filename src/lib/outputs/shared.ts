@@ -2,7 +2,7 @@ import { cyrb53 } from '@shared/engine/hash.ts'
 import { normaliseRef } from '@shared/engine/refs.ts'
 import { DEPLOYMENT_MARKERS, TERMINAL_STATUSES, normaliseStatus } from '@shared/engine/config.ts'
 import { evidenceStates } from '@/lib/evidence'
-import type { EvidenceState, Json, RecordType } from '@/types/database'
+import type { DocKind, EvidenceState, Json, RecordType } from '@/types/database'
 import type {
   GenerationInput,
   OutputEvidence,
@@ -148,13 +148,38 @@ export function recordContentHash(record: OutputRecord): string {
   )
 }
 
+/** The finding fields that feed the staleness key. */
+export interface SourceHashFinding {
+  id: string
+  effective_state: EvidenceState
+  effective_summary: string | null
+  evidence_hash: string | null
+  review_status: string
+}
+
+/** The decision fields that feed the staleness key. */
+export interface SourceHashDecision {
+  id: string
+  title: string
+  status: string
+  rationale: string | null
+  evidenceHash: string | null
+}
+
+/** The minimal slice of a generation input the hash depends on. */
+export interface SourceHashParts {
+  findings: SourceHashFinding[]
+  records: OutputRecord[]
+  decisions: SourceHashDecision[]
+}
+
 /**
  * cyrb53 of the included findings (id, effective state, effective summary,
  * evidence hash, review status) and the records used (ref and content hash).
  * Stable sorting means identical input produces an identical key.
  */
-export function computeSourceHash(input: GenerationInput): string {
-  const findings = [...input.reviewedFindings]
+export function computeSourceHashParts(parts: SourceHashParts): string {
+  const findings = [...parts.findings]
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((finding) =>
       [
@@ -167,17 +192,54 @@ export function computeSourceHash(input: GenerationInput): string {
     )
     .join(';')
 
-  const records = [...input.records]
+  const records = [...parts.records]
     .map((record) => `${recordRef(record)}:${recordContentHash(record)}`)
     .sort()
     .join(';')
 
-  const decisions = [...input.decisions]
+  const decisions = [...parts.decisions]
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((decision) => [decision.id, decision.title, decision.status, decision.rationale ?? '', decision.evidenceHash ?? ''].join('|'))
     .join(';')
 
   return cyrb53(`findings::${findings}::records::${records}::decisions::${decisions}`)
+}
+
+/**
+ * The one staleness rule. A document is out of date only when both hashes are
+ * known and differ; an uncomputable hash shows nothing rather than guessing.
+ */
+export function isDocumentStale(
+  sourceHash: string | null | undefined,
+  currentHash: string | null,
+): boolean | null {
+  if (!sourceHash || !currentHash) {
+    return null
+  }
+
+  return sourceHash !== currentHash
+}
+
+/** Staleness for the latest non-superseded version of every output kind. */
+export function staleByKindFromLatest(
+  latest: Array<{ kind: DocKind; source_hash: string | null }>,
+  currentHash: string | null,
+): Record<DocKind, boolean | null> {
+  const byKind = new Map(latest.map((document) => [document.kind, document]))
+
+  return {
+    handover: isDocumentStale(byKind.get('handover')?.source_hash, currentHash),
+    feature_doc: isDocumentStale(byKind.get('feature_doc')?.source_hash, currentHash),
+    agent_context: isDocumentStale(byKind.get('agent_context')?.source_hash, currentHash),
+  }
+}
+
+export function computeSourceHash(input: GenerationInput): string {
+  return computeSourceHashParts({
+    findings: input.reviewedFindings,
+    records: input.records,
+    decisions: input.decisions,
+  })
 }
 
 export function sortedRecords(records: OutputRecord[]): OutputRecord[] {

@@ -139,8 +139,22 @@ const GALLERY_FACTS: ProjectFacts = {
     },
   ],
   documents: [
-    { kind: 'handover', status: 'accepted', version: 2, generatedAt: '2026-11-10T09:00:00.000Z' },
-    { kind: 'feature_doc', status: 'draft', version: 1, generatedAt: '2026-11-16T09:00:00.000Z' },
+    {
+      kind: 'handover',
+      status: 'accepted',
+      version: 2,
+      generatedAt: '2026-11-10T09:00:00.000Z',
+      sourceHash: 'hash-handover',
+      stale: false,
+    },
+    {
+      kind: 'feature_doc',
+      status: 'draft',
+      version: 1,
+      generatedAt: '2026-11-16T09:00:00.000Z',
+      sourceHash: 'hash-feature',
+      stale: true,
+    },
   ],
   latestRecordChange: '2026-11-19T09:00:00.000Z',
   latestRun: {
@@ -175,6 +189,7 @@ const GALLERY_MAP = layoutMap(
     { a: 'ARCH-001', b: 'ISSUE-005', blocked: false },
     { a: 'ISSUE-005', b: 'PR-007', blocked: false },
     { a: 'PR-007', b: 'TASK-009', blocked: true },
+    { a: 'ARCH-001', b: 'PR-007', blocked: false, kind: 'finding', state: 'conflicting' },
   ],
   { width: 640, height: 320, iterations: 50 },
 )

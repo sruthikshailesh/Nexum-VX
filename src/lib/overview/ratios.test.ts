@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   linkCoverage,
+  openConflicts,
   ratio,
   reviewProgress,
   verifiedShare,
@@ -74,6 +75,40 @@ describe('linkCoverage', () => {
   it('returns 0 when nothing is linked and null when there are no records', () => {
     expect(linkCoverage([record({ refId: 'A-1' }), record({ refId: 'B-1' })])).toBe(0)
     expect(linkCoverage([])).toBeNull()
+  })
+
+  it('does not count relationships that exist only inside a finding', () => {
+    // DOC-001 and ISSUE-005 share a finding but reference nothing; coverage is
+    // still 0 because only reference and blocked_by links count.
+    expect(
+      linkCoverage([
+        record({ refId: 'DOC-001', title: 'Plan' }),
+        record({ refId: 'ISSUE-005', title: 'Remove Elasticsearch' }),
+      ]),
+    ).toBe(0)
+  })
+})
+
+describe('openConflicts', () => {
+  it('counts only pending, conflicting, unresolved findings', () => {
+    const conflicts = openConflicts([
+      finding({ id: 'a', state: 'conflicting', reviewStatus: 'pending' }),
+      finding({ id: 'b', state: 'conflicting', reviewStatus: 'accepted' }),
+      finding({ id: 'c', state: 'conflicting', reviewStatus: 'corrected' }),
+      finding({
+        id: 'd',
+        state: 'conflicting',
+        reviewStatus: 'pending',
+        resolvedAt: '2026-01-02T00:00:00.000Z',
+      }),
+      finding({ id: 'e', state: 'unknown', reviewStatus: 'pending' }),
+    ])
+
+    expect(conflicts.map((item) => item.id)).toEqual(['a'])
+  })
+
+  it('agrees with the sidebar badge predicate on an empty set', () => {
+    expect(openConflicts([])).toEqual([])
   })
 })
 

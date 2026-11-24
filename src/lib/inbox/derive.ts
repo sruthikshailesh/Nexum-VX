@@ -1,4 +1,4 @@
-import type { ProjectFacts } from '@/lib/overview/types'
+import type { OverviewDocument, ProjectFacts } from '@/lib/overview/types'
 
 export type InboxItemKind =
   | 'failed_run'
@@ -43,13 +43,12 @@ function findingsPath(projectId: string): string {
   return `/projects/${projectId}/findings`
 }
 
-function staleDocuments(project: ProjectFacts): number {
-  if (!project.latestRecordChange) return 0
-
-  return project.documents.filter(
-    (document) =>
-      document.generatedAt !== null && document.generatedAt < project.latestRecordChange!,
-  ).length
+/**
+ * Outputs the Outputs tab would also mark out of date. The fact loader already
+ * computed this from the source hash; an unknown hash is never counted.
+ */
+export function staleDocuments(project: ProjectFacts): OverviewDocument[] {
+  return project.documents.filter((document) => document.stale === true)
 }
 
 /**
@@ -140,17 +139,20 @@ export function deriveInbox(
       })
     }
 
-    const outOfDate = staleDocuments(project)
+    const stale = staleDocuments(project)
 
-    if (outOfDate > 0) {
+    if (stale.length > 0) {
       items.push({
         ...base,
         key: `stale_output:${project.id}`,
         kind: 'stale_output',
-        sentence: `${plural(outOfDate, 'output is', 'outputs are')} out of date.`,
+        sentence: `${plural(stale.length, 'output is', 'outputs are')} out of date.`,
         to: `/projects/${project.id}/outputs`,
-        count: outOfDate,
-        fingerprint: `stale_output:${outOfDate}:${project.latestRecordChange ?? ''}`,
+        count: stale.length,
+        fingerprint: `stale_output:${stale
+          .map((document) => `${document.kind}:${document.sourceHash ?? ''}`)
+          .sort()
+          .join(',')}`,
         at: project.latestRecordChange,
       })
     }

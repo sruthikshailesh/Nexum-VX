@@ -41,6 +41,7 @@ export async function countPendingConflicting(projectId: string): Promise<number
     .eq('project_id', projectId)
     .eq('state', 'conflicting')
     .eq('review_status', 'pending')
+    .is('resolved_at', null)
 
   if (error) {
     fail(error)

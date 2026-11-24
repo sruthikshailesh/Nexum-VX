@@ -60,6 +60,19 @@ export function openFindings(findings: OverviewFinding[]): OverviewFinding[] {
   return findings.filter((finding) => !finding.resolvedAt)
 }
 
+/**
+ * The Open Conflicts number: pending, conflicting and unresolved. The sidebar
+ * badge uses the same predicate, so the two counts never diverge.
+ */
+export function openConflicts(findings: OverviewFinding[]): OverviewFinding[] {
+  return findings.filter(
+    (finding) =>
+      !finding.resolvedAt &&
+      finding.reviewStatus === 'pending' &&
+      finding.state === 'conflicting',
+  )
+}
+
 /** Reviewed open findings over all open findings. */
 export function reviewProgress(findings: OverviewFinding[]): number | null {
   const open = openFindings(findings)

@@ -383,7 +383,7 @@ export default function Dashboard() {
                   <CardHeader>
                     <CardTitle>Project activity</CardTitle>
                     <p className="mt-0.5 text-sm text-text-muted">
-                      Records, reviews and decision detection over the last 12 weeks.
+                      Records, reviews and decision detection over time.
                     </p>
                   </CardHeader>
                   <CardContent className="pt-3">

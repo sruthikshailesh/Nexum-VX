@@ -1,6 +1,7 @@
 import { decisionCounts, type DecisionCounts } from '@/lib/api/decisions'
 import type { ProjectSummary } from '@/lib/api/projects'
 import { reviewCounts, type ReviewCounts } from '@/lib/api/reviews'
+import { computeSourceHashParts, isDocumentStale } from '@/lib/outputs'
 import { requireSupabase } from '@/lib/supabase'
 import type {
   OverviewDocument,
@@ -14,6 +15,7 @@ import type {
   DocKind,
   DocStatus,
   EvidenceState,
+  Json,
   RecordType,
   ReviewStatus,
 } from '@/types/database'
@@ -28,6 +30,7 @@ import type {
 export const OVERVIEW_PROJECT_CAP = 10
 
 interface RecordRow {
+  id: string
   project_id: string
   ref_id: string | null
   type: RecordType
@@ -58,6 +61,7 @@ interface DocumentRow {
   version: number
   superseded: boolean
   generated_at: string | null
+  source_hash: string | null
 }
 
 interface RunRow {
@@ -66,6 +70,25 @@ interface RunRow {
   status: AnalysisRunStatus
   finished_at: string | null
   error: string | null
+}
+
+/** Only the fields computeSourceHashParts reads. */
+interface HashFindingRow {
+  project_id: string
+  id: string
+  effective_state: EvidenceState
+  effective_summary: string | null
+  evidence_hash: string | null
+  review_status: ReviewStatus
+}
+
+interface HashDecisionRow {
+  project_id: string
+  id: string
+  title: string
+  status: string
+  rationale: string | null
+  evidence_hash: string | null
 }
 
 function toRecord(row: RecordRow): OverviewRecord {
@@ -129,12 +152,19 @@ export async function loadWorkspaceOverview(
   const client = requireSupabase()
   const ids = selected.map((project) => project.id)
 
-  const [recordsResult, findingsResult, documentsResult, runsResult, counts] =
-    await Promise.all([
+  const [
+    recordsResult,
+    findingsResult,
+    documentsResult,
+    runsResult,
+    hashFindingsResult,
+    hashDecisionsResult,
+    counts,
+  ] = await Promise.all([
       client
         .from('records')
         .select(
-          'project_id, ref_id, type, title, body, metadata, status, owner, occurred_at, updated_at',
+          'id, project_id, ref_id, type, title, body, metadata, status, owner, occurred_at, updated_at',
         )
         .in('project_id', ids),
       client
@@ -145,13 +175,23 @@ export async function loadWorkspaceOverview(
         .in('project_id', ids),
       client
         .from('documents')
-        .select('project_id, kind, status, version, superseded, generated_at')
+        .select('project_id, kind, status, version, superseded, generated_at, source_hash')
         .in('project_id', ids),
       client
         .from('analysis_runs')
         .select('project_id, id, status, finished_at, error')
         .in('project_id', ids)
         .order('started_at', { ascending: false }),
+      // Two batched reads supply the same fields the generation hash uses, so
+      // staleness agrees with getStaleness without loading full inputs per project.
+      client
+        .from('v_reviewed_findings')
+        .select('project_id, id, effective_state, effective_summary, evidence_hash, review_status')
+        .in('project_id', ids),
+      client
+        .from('v_accepted_decisions')
+        .select('project_id, id, title, status, rationale, evidence_hash')
+        .in('project_id', ids),
       Promise.all([
         ...ids.map(async (id) => [id, await safeReviewCounts(id)] as const),
         ...ids.map(async (id) => [id, await safeDecisionCounts(id)] as const),
@@ -172,6 +212,16 @@ export async function loadWorkspaceOverview(
 
   if (runsResult.error) {
     console.error('[overview] analysis runs unavailable', runsResult.error)
+  }
+
+  const hashAvailable = !hashFindingsResult.error && !hashDecisionsResult.error
+
+  if (hashFindingsResult.error) {
+    console.error('[overview] reviewed findings unavailable for staleness', hashFindingsResult.error)
+  }
+
+  if (hashDecisionsResult.error) {
+    console.error('[overview] accepted decisions unavailable for staleness', hashDecisionsResult.error)
   }
 
   const reviewsByProject = new Map<string, ReviewCounts | null>()
@@ -197,6 +247,21 @@ export async function loadWorkspaceOverview(
     const list = findingsByProject.get(row.project_id) ?? []
     list.push(row)
     findingsByProject.set(row.project_id, list)
+  }
+
+  const hashFindingsByProject = new Map<string, HashFindingRow[]>()
+  for (const row of (hashFindingsResult.data ?? []) as HashFindingRow[]) {
+    if (row.review_status !== 'accepted' && row.review_status !== 'corrected') continue
+    const list = hashFindingsByProject.get(row.project_id) ?? []
+    list.push(row)
+    hashFindingsByProject.set(row.project_id, list)
+  }
+
+  const hashDecisionsByProject = new Map<string, HashDecisionRow[]>()
+  for (const row of (hashDecisionsResult.data ?? []) as HashDecisionRow[]) {
+    const list = hashDecisionsByProject.get(row.project_id) ?? []
+    list.push(row)
+    hashDecisionsByProject.set(row.project_id, list)
   }
 
   const documentsByProject = new Map<string, DocumentRow[]>()
@@ -242,11 +307,37 @@ export async function loadWorkspaceOverview(
       }
     }
 
+    const currentHash = hashAvailable
+      ? computeSourceHashParts({
+          findings: hashFindingsByProject.get(project.id) ?? [],
+          records: recordRows.map((row) => ({
+            id: row.id,
+            ref_id: row.ref_id ?? '',
+            type: row.type,
+            title: row.title,
+            body: row.body,
+            status: row.status,
+            owner: row.owner,
+            occurred_at: row.occurred_at,
+            metadata: row.metadata as Json,
+          })),
+          decisions: (hashDecisionsByProject.get(project.id) ?? []).map((row) => ({
+            id: row.id,
+            title: row.title,
+            status: row.status,
+            rationale: row.rationale,
+            evidenceHash: row.evidence_hash,
+          })),
+        })
+      : null
+
     const documents: OverviewDocument[] = [...latestDocuments.values()].map((row) => ({
       kind: row.kind,
       status: row.status,
       version: row.version,
       generatedAt: row.generated_at,
+      sourceHash: row.source_hash,
+      stale: isDocumentStale(row.source_hash, currentHash),
     }))
 
     const activityAt = [project.createdAt, latestRecordChange]

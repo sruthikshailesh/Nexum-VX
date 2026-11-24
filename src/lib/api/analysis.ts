@@ -286,6 +286,123 @@ export async function listRecordFindingStates(
   return worst
 }
 
+export interface FindingRelation {
+  a: string
+  b: string
+  /** The finding's state, used for the dotted edge colour. */
+  state: EvidenceState
+  findingId: string
+  findingTitle: string
+}
+
+export interface MapFindingData {
+  /** Worst open finding state per record ref, for the node ring. */
+  states: Record<string, EvidenceState>
+  /** Pairs of records that share a non-resolved finding's evidence. */
+  relations: FindingRelation[]
+  /** Every other ref a record is related to through findings. */
+  relatedByRef: Record<string, string[]>
+}
+
+/**
+ * Finding-derived map data in two queries: the open findings, then their
+ * evidence links. Finding relations are separate from the engine's edge set and
+ * never change the reference/blocked_by count.
+ */
+export async function listMapFindings(projectId: string): Promise<MapFindingData> {
+  const findings = await listFindings(projectId)
+
+  if (findings.length === 0) {
+    return { states: {}, relations: [], relatedByRef: {} }
+  }
+
+  const byId = new Map(findings.map((finding) => [finding.id, finding]))
+
+  const { data, error } = await requireSupabase()
+    .from('finding_records')
+    .select('finding_id, records(ref_id)')
+    .in('finding_id', [...byId.keys()])
+
+  if (error) {
+    fail(error)
+  }
+
+  const refsByFinding = new Map<string, Set<string>>()
+  const states: Record<string, EvidenceState> = {}
+
+  for (const row of (data ?? []) as unknown as Array<{
+    finding_id: string
+    records: { ref_id: string | null } | { ref_id: string | null }[] | null
+  }>) {
+    const refId = joinedRefId(row.records)
+    const finding = byId.get(row.finding_id)
+
+    if (!refId || !finding) {
+      continue
+    }
+
+    const set = refsByFinding.get(row.finding_id) ?? new Set<string>()
+    set.add(refId)
+    refsByFinding.set(row.finding_id, set)
+
+    const current = states[refId]
+    if (!current || STATE_SEVERITY[finding.state] > STATE_SEVERITY[current]) {
+      states[refId] = finding.state
+    }
+  }
+
+  const relationByKey = new Map<string, FindingRelation>()
+  const related = new Map<string, Set<string>>()
+
+  const link = (from: string, to: string) => {
+    const set = related.get(from) ?? new Set<string>()
+    set.add(to)
+    related.set(from, set)
+  }
+
+  for (const [findingId, refs] of refsByFinding) {
+    const finding = byId.get(findingId)
+    if (!finding) continue
+
+    const sorted = [...refs].sort()
+
+    for (let i = 0; i < sorted.length; i += 1) {
+      for (let j = i + 1; j < sorted.length; j += 1) {
+        const a = sorted[i]
+        const b = sorted[j]
+        const key = `${a}|${b}`
+        const existing = relationByKey.get(key)
+
+        if (!existing || STATE_SEVERITY[finding.state] > STATE_SEVERITY[existing.state]) {
+          relationByKey.set(key, {
+            a,
+            b,
+            state: finding.state,
+            findingId,
+            findingTitle: finding.title,
+          })
+        }
+
+        link(a, b)
+        link(b, a)
+      }
+    }
+  }
+
+  const relatedByRef: Record<string, string[]> = {}
+  for (const [ref, refs] of related) {
+    relatedByRef[ref] = [...refs].sort()
+  }
+
+  return {
+    states,
+    relations: [...relationByKey.values()].sort((left, right) =>
+      `${left.a}|${left.b}`.localeCompare(`${right.a}|${right.b}`),
+    ),
+    relatedByRef,
+  }
+}
+
 export async function findingsForRecord(projectId: string, refId: string): Promise<FindingRow[]> {
   // resolve record id
   const { data: rec } = await requireSupabase()

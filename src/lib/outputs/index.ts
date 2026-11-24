@@ -9,14 +9,18 @@ export { buildFeatureBriefs } from './featureBriefs'
 export { buildHandover } from './handover'
 export {
   computeSourceHash,
+  computeSourceHashParts,
   formatOutputDate,
+  isDocumentStale,
   outputFilename,
   RECORD_TYPE_LABEL,
   RECORD_TYPE_PLURAL,
   recordContentHash,
   stableStringify,
+  staleByKindFromLatest,
   STATE_TOKEN,
 } from './shared'
+export type { SourceHashDecision, SourceHashFinding, SourceHashParts } from './shared'
 export type {
   GenerationInput,
   OutputDecision,

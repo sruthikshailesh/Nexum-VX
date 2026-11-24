@@ -37,6 +37,13 @@ export interface OverviewDocument {
   status: DocStatus
   version: number
   generatedAt: string | null
+  /** Hash stored with the version; null when the row has none. */
+  sourceHash: string | null
+  /**
+   * Same hash comparison the Outputs tab makes. Null when either hash is
+   * unavailable, so the UI shows nothing instead of guessing.
+   */
+  stale: boolean | null
 }
 
 export interface OverviewRun {

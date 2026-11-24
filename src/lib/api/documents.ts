@@ -3,7 +3,12 @@ import { fail } from '@/lib/api/client'
 import { invalidateCache, PROJECT_CACHE_PREFIX } from '@/lib/api/cache'
 import { getProject } from '@/lib/api/projects'
 import { requireSupabase } from '@/lib/supabase'
-import { buildDocument, computeSourceHash } from '@/lib/outputs'
+import {
+  buildDocument,
+  computeSourceHash,
+  isDocumentStale,
+  staleByKindFromLatest,
+} from '@/lib/outputs'
 import type {
   GenerationInput,
   OutputDecision,
@@ -770,7 +775,7 @@ export async function getStaleness(
   return {
     document,
     currentHash,
-    stale: document.source_hash !== currentHash,
+    stale: isDocumentStale(document.source_hash, currentHash) === true,
   }
 }
 
@@ -796,23 +801,18 @@ export async function getOutputsOverview(projectId: string): Promise<{
     }
   }
 
+  const stale = staleByKindFromLatest([...latestByKind.values()], currentHash)
+
   return {
     input,
     documents,
     currentHash,
+    // The Outputs tab compares hashes through the same helper as every other
+    // surface, so a document is never "fresh" here and "stale" in the rail.
     staleByKind: {
-      handover: Boolean(
-        latestByKind.get('handover') &&
-          latestByKind.get('handover')?.source_hash !== currentHash,
-      ),
-      feature_doc: Boolean(
-        latestByKind.get('feature_doc') &&
-          latestByKind.get('feature_doc')?.source_hash !== currentHash,
-      ),
-      agent_context: Boolean(
-        latestByKind.get('agent_context') &&
-          latestByKind.get('agent_context')?.source_hash !== currentHash,
-      ),
+      handover: stale.handover === true,
+      feature_doc: stale.feature_doc === true,
+      agent_context: stale.agent_context === true,
     },
   }
 }

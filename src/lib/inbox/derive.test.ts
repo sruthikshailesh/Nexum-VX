@@ -63,8 +63,22 @@ describe('deriveInbox', () => {
           },
         ],
         documents: [
-          { kind: 'handover', status: 'draft', version: 1, generatedAt: '2026-11-19T00:00:00.000Z' },
-          { kind: 'feature_doc', status: 'draft', version: 1, generatedAt: '2026-11-22T00:00:00.000Z' },
+          {
+            kind: 'handover',
+            status: 'draft',
+            version: 1,
+            generatedAt: '2026-11-19T00:00:00.000Z',
+            sourceHash: 'hash-old',
+            stale: true,
+          },
+          {
+            kind: 'feature_doc',
+            status: 'draft',
+            version: 1,
+            generatedAt: '2026-11-22T00:00:00.000Z',
+            sourceHash: 'hash-fresh',
+            stale: false,
+          },
         ],
       }),
     ])

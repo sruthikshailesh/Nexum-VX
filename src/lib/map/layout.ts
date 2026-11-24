@@ -14,10 +14,16 @@ export interface MapNode extends MapNodeInput {
   y: number
 }
 
+export type MapEdgeKind = 'reference' | 'finding'
+
 export interface MapEdge {
   a: string
   b: string
   blocked: boolean
+  /** Reference/blocked_by edges are unchanged; finding edges are extra. */
+  kind?: MapEdgeKind
+  /** The finding's state, used to colour the dotted edge. */
+  state?: EvidenceState | null
 }
 
 export interface MapLayoutOptions {
@@ -99,6 +105,8 @@ export function layoutMap(
 
   const repulsion = 1200
   const attraction = 0.008
+  /** Finding relations are weak springs so related records sit closer. */
+  const findingAttachment = 0.3
   const damping = 0.85
   const centerPull = 0.002
 
@@ -124,7 +132,7 @@ export function layoutMap(
       }
     }
 
-    // attraction along edges
+    // attraction along edges; finding relations pull at 30% strength
     for (const edge of filteredEdges) {
       const i = nodeIndex.get(edge.a)
       const j = nodeIndex.get(edge.b)
@@ -132,7 +140,8 @@ export function layoutMap(
       const dx = nodes[j].x - nodes[i].x
       const dy = nodes[j].y - nodes[i].y
       const dist = Math.sqrt(dx * dx + dy * dy) + 0.01
-      const force = attraction * (dist - 80)
+      const strength = edge.kind === 'finding' ? attraction * findingAttachment : attraction
+      const force = strength * (dist - 80)
       const fx = (dx / dist) * force
       const fy = (dy / dist) * force
       forces[i].fx += fx

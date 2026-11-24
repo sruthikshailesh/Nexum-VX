@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useCachedResource } from '@/hooks/useCachedResource'
 import { cacheKeys } from '@/lib/api/cache'
-import { listRecordFindingStates } from '@/lib/api/analysis'
+import { listMapFindings } from '@/lib/api/analysis'
 import { listMapRecords } from '@/lib/api/records'
 import { layoutMap, nodeRadius, type MapEdge, type MapNode } from '@/lib/map/layout'
 import { cn } from '@/lib/utils'
@@ -50,22 +50,44 @@ export function MapPreviewFigure({
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="h-[240px] w-full"
       >
-        {edges.map((edge) => {
-          const a = nodes.find((node) => node.ref === edge.a)
-          const b = nodes.find((node) => node.ref === edge.b)
-          if (!a || !b) return null
-          return (
-            <line
-              key={`${edge.a}|${edge.b}`}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              stroke="var(--color-border)"
-              strokeWidth={1}
-            />
-          )
-        })}
+        {edges
+          .filter((edge) => edge.kind === 'finding')
+          .map((edge) => {
+            const a = nodes.find((node) => node.ref === edge.a)
+            const b = nodes.find((node) => node.ref === edge.b)
+            if (!a || !b) return null
+            return (
+              <line
+                key={`finding-${edge.a}|${edge.b}`}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke={RING_COLORS[edge.state ?? 'unknown']}
+                strokeWidth={1}
+                strokeDasharray="2 4"
+                opacity={0.75}
+              />
+            )
+          })}
+        {edges
+          .filter((edge) => edge.kind !== 'finding')
+          .map((edge) => {
+            const a = nodes.find((node) => node.ref === edge.a)
+            const b = nodes.find((node) => node.ref === edge.b)
+            if (!a || !b) return null
+            return (
+              <line
+                key={`${edge.a}|${edge.b}`}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke="var(--color-border)"
+                strokeWidth={1}
+              />
+            )
+          })}
         {nodes.map((node) => (
           <g key={node.ref} transform={`translate(${node.x},${node.y})`}>
             {node.state && (
@@ -95,11 +117,11 @@ interface MapPreviewProps {
  */
 export function MapPreview({ projectId, onOpenMap }: MapPreviewProps) {
   const load = useCallback(async () => {
-    const [records, states] = await Promise.all([
+    const [records, findings] = await Promise.all([
       listMapRecords(projectId),
-      listRecordFindingStates(projectId),
+      listMapFindings(projectId),
     ])
-    return { records, states }
+    return { records, findings }
   }, [projectId])
 
   const resource = useCachedResource(
@@ -111,7 +133,7 @@ export function MapPreview({ projectId, onOpenMap }: MapPreviewProps) {
   const layout = useMemo(() => {
     if (!resource.data) return null
 
-    const { records, states } = resource.data
+    const { records, findings } = resource.data
     const edgeRecords: EdgeRecord[] = records.map((record) => ({
       ref_id: record.ref_id,
       title: record.title,
@@ -131,15 +153,31 @@ export function MapPreview({ projectId, onOpenMap }: MapPreviewProps) {
       degree.set(b, (degree.get(b) ?? 0) + 1)
     }
 
+    const referenceKeys = new Set(edges.map((edge) => [edge.a, edge.b].sort().join('|')))
+    const findingEdges: MapEdge[] = findings.relations
+      .filter((relation) => !referenceKeys.has([relation.a, relation.b].sort().join('|')))
+      .map((relation) => ({
+        a: relation.a,
+        b: relation.b,
+        blocked: false,
+        kind: 'finding',
+        state: relation.state,
+      }))
+
     const inputs = records.map((record) => ({
       ref: record.ref_id,
       type: record.type,
       title: record.title,
       links: degree.get(record.ref_id) ?? 0,
-      state: states[record.ref_id] ?? null,
+      state: findings.states[record.ref_id] ?? null,
     }))
 
-    return layoutMap(inputs, edges, { width: WIDTH, height: HEIGHT, iterations: 60, cap: 160 })
+    return layoutMap(inputs, [...findingEdges, ...edges], {
+      width: WIDTH,
+      height: HEIGHT,
+      iterations: 60,
+      cap: 160,
+    })
   }, [resource.data])
 
   const loading = resource.loading
@@ -155,7 +193,7 @@ export function MapPreview({ projectId, onOpenMap }: MapPreviewProps) {
               Knowledge map
             </h2>
             <p className="mt-0.5 text-sm text-text-muted">
-              How records connect by references and blocked_by links.
+              How records connect by references, blocked_by links and shared findings.
             </p>
           </div>
           <Button size="sm" variant="secondary" onClick={onOpenMap}>
@@ -183,6 +221,7 @@ export function MapPreview({ projectId, onOpenMap }: MapPreviewProps) {
 
         <p className="text-xs text-muted">
           Node colour is the record type. A ring shows its worst open finding state.
+          Dotted lines are records seen together in a finding.
         </p>
       </CardContent>
     </Card>

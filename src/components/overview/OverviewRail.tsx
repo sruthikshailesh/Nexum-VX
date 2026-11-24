@@ -13,10 +13,12 @@ import { Progress } from '@/components/ui/Progress'
 import { SegmentedBar } from '@/components/ui/SegmentedBar'
 import { Skeleton, SkeletonLines } from '@/components/ui/Skeleton'
 import { StatCard } from '@/components/ui/StatCard'
+import { Tooltip } from '@/components/ui/Tooltip'
 import type { ProjectFacts } from '@/lib/overview/types'
 import {
   formatPercent,
   linkCoverage,
+  openConflicts,
   openFindingStates,
   openFindings,
   reviewProgress,
@@ -70,11 +72,25 @@ function RailCard({
   )
 }
 
-function RatioRow({ label, value }: { label: string; value: number | null }) {
+function RatioRow({
+  label,
+  value,
+  hint,
+}: {
+  label: string
+  value: number | null
+  hint?: string
+}) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm text-text">{label}</span>
+        {hint ? (
+          <Tooltip content={hint}>
+            <span className="text-sm text-text">{label}</span>
+          </Tooltip>
+        ) : (
+          <span className="text-sm text-text">{label}</span>
+        )}
         <span
           className={cn(
             'tabular font-mono text-sm font-semibold',
@@ -113,7 +129,11 @@ export function HealthCard({ facts, loading = false, className }: CardProps) {
       className={className}
     >
       <div className="space-y-3">
-        <RatioRow label="Link coverage" value={coverage} />
+        <RatioRow
+          label="Link coverage"
+          value={coverage}
+          hint="Records with at least one reference or blocked_by link"
+        />
         <RatioRow label="Review progress" value={reviewProgress(facts.findings)} />
         <RatioRow label="Verified share" value={verifiedShare(facts.findings)} />
       </div>
@@ -265,11 +285,9 @@ export function OutputsCard({
       <ul className="space-y-2">
         {OUTPUT_KINDS.map((kind) => {
           const document = byKind.get(kind)
-          const outOfDate = Boolean(
-            document?.generatedAt &&
-              facts.latestRecordChange &&
-              document.generatedAt < facts.latestRecordChange,
-          )
+          // Same hash comparison as the Outputs tab; null means "unknown", so
+          // no badge is shown rather than guessing from timestamps.
+          const outOfDate = document?.stale === true
 
           return (
             <li key={kind} className="flex flex-wrap items-center gap-2">
@@ -363,7 +381,7 @@ export function OverviewStats({
   }
 
   const open = openFindings(facts.findings)
-  const conflicts = open.filter((finding) => finding.state === 'conflicting').length
+  const conflicts = openConflicts(facts.findings).length
   const toReview = facts.decisions?.openCandidates ?? null
 
   return (

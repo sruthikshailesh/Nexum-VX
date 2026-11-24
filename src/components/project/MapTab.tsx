@@ -3,14 +3,15 @@ import { Search, ZoomIn, ZoomOut, Maximize2, List } from 'lucide-react'
 import { buildEdges } from '@shared/engine/graph.ts'
 import type { EdgeRecord } from '@shared/engine/graph.ts'
 import { listMapRecords, type MapRecord } from '@/lib/api/records'
-import { listRecordFindingStates } from '@/lib/api/analysis'
+import { listMapFindings, type MapFindingData } from '@/lib/api/analysis'
 import { layoutMap, nodeRadius, type MapEdge, type MapNode } from '@/lib/map/layout'
+import { readShowFindingRelations, writeShowFindingRelations } from '@/lib/map/prefs'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/utils'
-import type { RecordType } from '@/types/database'
+import type { EvidenceState, RecordType } from '@/types/database'
 
 const RECORD_TYPE_COLORS: Record<RecordType, string> = {
   document: 'var(--color-text-muted)',
@@ -35,7 +36,14 @@ interface MapTabProps {
 
 export function MapTab({ projectId, onOpenRef }: MapTabProps) {
   const [records, setRecords] = useState<MapRecord[]>([])
-  const [states, setStates] = useState<Record<string, string>>({})
+  const [mapData, setMapData] = useState<MapFindingData>({
+    states: {},
+    relations: [],
+    relatedByRef: {},
+  })
+  const [showFindingRelations, setShowFindingRelations] = useState(() =>
+    readShowFindingRelations(window.localStorage),
+  )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [transform, setTransform] = useState({ scale: 1, x: 0, y: 0 })
@@ -54,10 +62,13 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
       setLoading(true)
       setError(null)
       try {
-        const [recs, st] = await Promise.all([listMapRecords(projectId), listRecordFindingStates(projectId)])
+        const [recs, findings] = await Promise.all([
+          listMapRecords(projectId),
+          listMapFindings(projectId),
+        ])
         if (!active) return
         setRecords(recs)
-        setStates(st as Record<string, string>)
+        setMapData(findings)
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : 'Could not load records.')
       } finally {
@@ -69,7 +80,7 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
     }
   }, [projectId])
 
-  const { nodes, edges, adjacency } = useMemo(() => {
+  const { nodes, edges, findingEdges, adjacency } = useMemo(() => {
     const edgeRecords: EdgeRecord[] = records.map((record) => ({
       ref_id: record.ref_id,
       title: record.title,
@@ -94,6 +105,8 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
       }
     }
 
+    // Degree, and therefore node size and Link coverage, counts reference and
+    // blocked_by edges only. Finding relations never inflate it.
     const degree = new Map<string, number>()
     for (const ref of records.map((r) => r.ref_id)) degree.set(ref, 0)
     const mapEdges: MapEdge[] = []
@@ -104,22 +117,38 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
       degree.set(b, (degree.get(b) ?? 0) + 1)
     }
 
+    const referenceKeys = new Set(mapEdges.map((edge) => [edge.a, edge.b].sort().join('|')))
+    const findingEdgesAll: MapEdge[] = showFindingRelations
+      ? mapData.relations
+          .filter((relation) => !referenceKeys.has([relation.a, relation.b].sort().join('|')))
+          .map((relation) => ({
+            a: relation.a,
+            b: relation.b,
+            blocked: false,
+            kind: 'finding' as const,
+            state: relation.state,
+          }))
+      : []
+
     const inputs = records.map((record) => ({
       ref: record.ref_id,
       type: record.type,
       title: record.title,
       links: degree.get(record.ref_id) ?? 0,
-      state: (states[record.ref_id] as 'verified' | 'partial' | 'conflicting' | 'unknown' | undefined) ?? null,
+      state: (mapData.states[record.ref_id] as EvidenceState | undefined) ?? null,
     }))
 
     const filteredInputs =
       activeTypes.size > 0 ? inputs.filter((node) => activeTypes.has(node.type)) : inputs
     const findingsFiltered = onlyFindings ? filteredInputs.filter((node) => node.state !== null) : filteredInputs
 
-    const { nodes: laidOut, edges: laidOutEdges } = layoutMap(findingsFiltered, mapEdges.filter((e) => {
-      const refs = new Set(findingsFiltered.map((n) => n.ref))
-      return refs.has(e.a) && refs.has(e.b)
-    }))
+    const selectedRefs = new Set(findingsFiltered.map((node) => node.ref))
+    const keep = (edge: MapEdge) => selectedRefs.has(edge.a) && selectedRefs.has(edge.b)
+
+    const { nodes: laidOut, edges: laidOutEdges } = layoutMap(findingsFiltered, [
+      ...findingEdgesAll.filter(keep),
+      ...mapEdges.filter(keep),
+    ])
 
     const adj = new Map<string, Set<string>>()
     for (const node of laidOut) adj.set(node.ref, new Set())
@@ -128,8 +157,13 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
       adj.get(edge.b)?.add(edge.a)
     }
 
-    return { nodes: laidOut, edges: laidOutEdges, adjacency: adj }
-  }, [records, states, activeTypes, onlyFindings])
+    return {
+      nodes: laidOut,
+      edges: laidOutEdges.filter((edge) => edge.kind !== 'finding'),
+      findingEdges: laidOutEdges.filter((edge) => edge.kind === 'finding'),
+      adjacency: adj,
+    }
+  }, [records, mapData, activeTypes, onlyFindings, showFindingRelations])
 
   const highlighted = hovered ?? focusRef
   const neighborSet = useMemo(() => {
@@ -175,6 +209,11 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
     })
   }, [])
 
+  const toggleFindingRelations = useCallback((next: boolean) => {
+    setShowFindingRelations(next)
+    writeShowFindingRelations(window.localStorage, next)
+  }, [])
+
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<SVGGElement>, node: MapNode) => {
       if (event.key === 'Enter') {
@@ -207,12 +246,12 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
     return <p className="text-sm text-muted">{error}</p>
   }
 
-  if (records.length < 2 || edges.length === 0) {
+  if (records.length < 2 || (edges.length === 0 && findingEdges.length === 0)) {
     return (
       <EmptyState
         illustration="records"
         title="Add records with references to see how they connect"
-        description="Records linked by ref IDs, related or blocked_by metadata appear here."
+        description="Records linked by ref IDs, related or blocked_by metadata, or seen together in a finding appear here."
       />
     )
   }
@@ -250,6 +289,14 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
           <input type="checkbox" checked={onlyFindings} onChange={(event) => setOnlyFindings(event.target.checked)} />
           Only records with findings
         </label>
+        <label className="flex items-center gap-1.5 text-xs text-text-muted">
+          <input
+            type="checkbox"
+            checked={showFindingRelations}
+            onChange={(event) => toggleFindingRelations(event.target.checked)}
+          />
+          Show finding relations
+        </label>
         <div className="ml-auto flex gap-1.5">
           <Button size="sm" variant="secondary" onClick={() => zoomBy(1.2)} aria-label="Zoom in">
             <ZoomIn className="h-4 w-4" />
@@ -281,6 +328,11 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
                   {node.ref}
                 </button>
                 <span className="text-text-muted">{node.title}</span>
+                {showFindingRelations && (mapData.relatedByRef[node.ref]?.length ?? 0) > 0 && (
+                  <span className="text-xs text-text-faint">
+                    Related through findings: {mapData.relatedByRef[node.ref].join(', ')}
+                  </span>
+                )}
                 <span className="ml-auto text-xs text-text-faint">{node.links} links</span>
               </li>
             ))}
@@ -297,6 +349,28 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
         >
           <svg width="100%" height="100%" viewBox="0 0 800 560">
             <g transform={`translate(${transform.x},${transform.y}) scale(${transform.scale})`}>
+              {findingEdges.map((edge) => {
+                const a = nodes.find((n) => n.ref === edge.a)
+                const b = nodes.find((n) => n.ref === edge.b)
+                if (!a || !b) return null
+                const isHighlighted = highlighted && (edge.a === highlighted || edge.b === highlighted)
+                const dimmed = highlighted && !isHighlighted
+                return (
+                  <line
+                    key={`finding-${edge.a}-${edge.b}`}
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    stroke={RING_COLORS[edge.state ?? 'unknown']}
+                    strokeWidth={1}
+                    strokeDasharray="2 4"
+                    opacity={dimmed ? 0.2 : 0.75}
+                  >
+                    <title>Related through a finding</title>
+                  </line>
+                )
+              })}
               {edges.map((edge) => {
                 const a = nodes.find((n) => n.ref === edge.a)
                 const b = nodes.find((n) => n.ref === edge.b)
@@ -359,6 +433,20 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
             {type}
           </span>
         ))}
+        <span className="flex items-center gap-1">
+          <svg aria-hidden width="16" height="6">
+            <line
+              x1="0"
+              y1="3"
+              x2="16"
+              y2="3"
+              stroke="var(--color-evidence-conflicting)"
+              strokeWidth="1"
+              strokeDasharray="2 4"
+            />
+          </svg>
+          dotted: related through a finding
+        </span>
         <span className="ml-2">Rings: conflicting / unknown / partial / verified. Dashed = blocked_by.</span>
       </div>
     </div>
