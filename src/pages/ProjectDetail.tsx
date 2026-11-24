@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { FolderKanban } from 'lucide-react'
 import { ClaimsTab } from '@/components/project/ClaimsTab'
 import { FindingsTab } from '@/components/project/FindingsTab'
+import { MapTab } from '@/components/project/MapTab'
 import { OutputsTab } from '@/components/project/OutputsTab'
 import { OverviewTab } from '@/components/project/OverviewTab'
 import { ProjectHeader } from '@/components/project/ProjectHeader'
@@ -13,6 +14,7 @@ import { RecordsTab } from '@/components/project/RecordsTab'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { useAuth } from '@/hooks/useAuth'
 import { useCachedResource } from '@/hooks/useCachedResource'
 import { useProjects } from '@/hooks/useProjects'
 import { useRecordPreview } from '@/hooks/useRecordPreview'
@@ -23,6 +25,7 @@ import { getApiErrorMessage } from '@/lib/api/client'
 import { runAnalysis } from '@/lib/api/analysis'
 import { resetDemo } from '@/lib/api/demo'
 import { getProject, getProjectSummary, type ProjectSummaryData } from '@/lib/api/projects'
+import { pushRecent } from '@/lib/sidebar/recents'
 import { DEMO_PROJECT } from '@/lib/demo/shopsphere'
 import type { ProjectRow, RecordType } from '@/types/database'
 
@@ -36,6 +39,7 @@ export default function ProjectDetail() {
   const { projectId = '' } = useParams<{ projectId: string }>()
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { workspace } = useWorkspace()
   const { refresh: refreshProjects, setActiveProjectId, patchProject } = useProjects()
   const { openRecord } = useRecordPreview()
@@ -105,6 +109,17 @@ export default function ProjectDetail() {
 
   // Show the compact sticky header once the full header scrolls past the topbar.
   const projectLoaded = snapshot?.projectId === projectId ? snapshot.project : null
+
+  useEffect(() => {
+    if (!projectLoaded) return
+    pushRecent(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+      kind: 'project',
+      id: projectLoaded.id,
+      projectId: projectLoaded.id,
+      label: projectLoaded.name,
+      to: `/projects/${projectLoaded.id}`,
+    })
+  }, [projectLoaded, user?.id, workspace?.id])
 
   useEffect(() => {
     const node = sentinelRef.current
@@ -369,6 +384,7 @@ export default function ProjectDetail() {
         )}
 
         {tab === 'claims' && <ClaimsTab projectId={projectId} />}
+        {tab === 'map' && <MapTab projectId={projectId} onOpenRef={openRef} />}
         {tab === 'outputs' && <OutputsTab projectId={projectId} />}
       </div>
     </div>

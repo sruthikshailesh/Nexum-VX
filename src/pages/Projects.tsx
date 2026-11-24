@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, FolderKanban, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { AlertCircle, FolderKanban, Pin, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -17,10 +17,12 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
+import { useAuth } from '@/hooks/useAuth'
 import { useLoadDemo } from '@/hooks/useLoadDemo'
 import { useProjects } from '@/hooks/useProjects'
 import { useToast } from '@/hooks/useToast'
 import { useWorkspace } from '@/hooks/useWorkspace'
+import { addPin } from '@/lib/sidebar/pins'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { createProject, deleteProject, type ProjectSummary } from '@/lib/api/projects'
 import { formatDate } from '@/lib/format'
@@ -29,8 +31,10 @@ import { cn } from '@/lib/utils'
 
 export default function Projects() {
   const { projects, activeProjectId, setActiveProjectId, loading, error, refresh } = useProjects()
+  const { user } = useAuth()
   const { workspace } = useWorkspace()
   const { toast } = useToast()
+  const sidebarScope = { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }
   const { load: loadDemoProject, loading: demoLoading } = useLoadDemo()
 
   const [createOpen, setCreateOpen] = useState(false)
@@ -47,7 +51,7 @@ export default function Projects() {
     setDescription('')
     setNameError(null)
     setCreateOpen(true)
-  }, [])
+  }, [setName, setDescription, setNameError, setCreateOpen])
 
   const closeCreate = useCallback(() => {
     setCreateOpen(false)
@@ -207,6 +211,22 @@ export default function Projects() {
                       {project.description ?? 'No description yet.'}
                     </CardDescription>
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Pin ${project.name} to sidebar`}
+                    onClick={() => {
+                      addPin(window.localStorage, sidebarScope, {
+                        kind: 'project',
+                        id: project.id,
+                        projectId: project.id,
+                        label: project.name,
+                      })
+                      toast({ title: 'Pinned to sidebar', duration: 2000 })
+                    }}
+                  >
+                    <Pin aria-hidden className="h-4 w-4" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"

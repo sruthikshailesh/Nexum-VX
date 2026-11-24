@@ -733,6 +733,31 @@ export default function DevGallery() {
         </div>
       </Section>
 
+      <Section title="Sidebar" description="Expanded, collapsed, empty and populated states (fixtures only).">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-md border border-border bg-surface p-3">
+            <p className="eyebrow mb-2">Expanded</p>
+            <div className="w-[240px] space-y-1">
+              <div className="flex h-9 items-center gap-3 rounded-sm bg-primary-fill px-3 text-sm text-primary">
+                <span className="h-2 w-2 rounded-full bg-gold" /> ShopSphere
+              </div>
+              <div className="flex h-9 items-center gap-3 rounded-sm px-3 text-sm text-text-muted">
+                <span className="h-2 w-2 rounded-full bg-text-faint" /> Empty project
+              </div>
+              <p className="px-3 py-2 text-fine text-text-faint">Pin projects, findings or documents for quick access.</p>
+              <p className="px-3 py-2 text-fine text-text-faint">Things you open will show up here.</p>
+            </div>
+          </div>
+          <div className="rounded-md border border-border bg-surface p-3">
+            <p className="eyebrow mb-2">Collapsed</p>
+            <div className="flex w-[72px] flex-col items-center gap-1">
+              <span className="flex h-9 w-9 items-center justify-center rounded-sm text-text-muted">N</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-sm text-text-muted">⋯</span>
+            </div>
+          </div>
+        </div>
+      </Section>
+
       <Section title="RecordDrawer" description="Escape closes it, Tab is trapped, and refs inside the body stay clickable.">
         <Button variant="secondary" onClick={() => open('ARCH-001')}>
           Open ARCH-001 drawer

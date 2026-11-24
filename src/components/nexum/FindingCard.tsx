@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/Badge'
+import { Pin } from 'lucide-react'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card'
 import { EvidenceBadge } from '@/components/ui/EvidenceBadge'
 import { EvidenceTrail, type EvidenceNode } from '@/components/nexum/EvidenceTrail'
@@ -6,6 +7,10 @@ import { ReviewControls } from '@/components/review/ReviewControls'
 import { reviewReasonLabel, type ReviewRecord } from '@/lib/api/reviews'
 import { effectiveState, effectiveSummary, type ReviewDecision } from '@/lib/review'
 import { findingTypeLabels, reviewStatusLabels, reviewStatusVariants } from '@/lib/findings'
+import { useAuth } from '@/hooks/useAuth'
+import { useToast } from '@/hooks/useToast'
+import { useWorkspace } from '@/hooks/useWorkspace'
+import { addPin } from '@/lib/sidebar/pins'
 import { formatRelativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { FindingRow } from '@/types/database'
@@ -41,6 +46,9 @@ export function FindingCard({
   onToggleSelect,
   pulse = false,
 }: FindingCardProps) {
+  const { user } = useAuth()
+  const { workspace } = useWorkspace()
+  const { toast } = useToast()
   const reviewed = finding.review_status !== 'pending'
   const corrected = finding.review_status === 'corrected'
   const rejected = finding.review_status === 'rejected'
@@ -130,6 +138,22 @@ export function FindingCard({
             </Badge>
           )}
           {finding.needs_rereview && <Badge variant="primary">Needs re-review</Badge>}
+          <button
+            type="button"
+            aria-label="Pin finding to sidebar"
+            onClick={() => {
+              addPin(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+                kind: 'finding',
+                id: finding.id,
+                projectId: finding.project_id,
+                label: finding.title,
+              })
+              toast({ title: 'Pinned to sidebar', duration: 2000 })
+            }}
+            className="ml-auto rounded-sm p-1 text-text-faint transition-colors hover:text-primary"
+          >
+            <Pin aria-hidden className="h-3.5 w-3.5" />
+          </button>
         </div>
         <CardTitle>{finding.title}</CardTitle>
         {!corrected && <p className="text-sm text-muted">{summary}</p>}

@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
+import { Pin } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { useAuth } from '@/hooks/useAuth'
+import { useToast } from '@/hooks/useToast'
+import { useWorkspace } from '@/hooks/useWorkspace'
+import { addPin } from '@/lib/sidebar/pins'
 import { Drawer } from '@/components/ui/Drawer'
 import { Textarea } from '@/components/ui/Textarea'
 import { RecordChip } from '@/components/nexum/RecordChip'
 import { EvidenceTrail } from '@/components/nexum/EvidenceTrail'
-import { useToast } from '@/hooks/useToast'
 import { evidenceLabel } from '@/lib/api/decisions'
 import type { DecisionDetail, DecisionItem } from '@/lib/api/decisions'
 import { kindChip, statusChip, implementationChip, toneClasses } from './helpers'
@@ -38,6 +42,8 @@ export function DecisionDrawer({
   onSupersede,
   acceptedDecisions,
 }: DecisionDrawerProps) {
+  const { user } = useAuth()
+  const { workspace } = useWorkspace()
   const { toast } = useToast()
   const [rationale, setRationale] = useState('')
   const [title, setTitle] = useState('')
@@ -151,6 +157,24 @@ export function DecisionDrawer({
       {loading && <p className="text-muted">Loading…</p>}
       {!loading && decision && (
         <div className="space-y-6">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              aria-label="Pin decision to sidebar"
+              onClick={() => {
+                addPin(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+                  kind: 'decision',
+                  id: decision.id,
+                  projectId: decision.projectId ?? null,
+                  label: decision.title,
+                })
+                toast({ title: 'Pinned to sidebar', duration: 2000 })
+              }}
+              className="rounded-sm p-1 text-text-faint transition-colors hover:text-primary"
+            >
+              <Pin aria-hidden className="h-4 w-4" />
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {kind && <span className={`rounded-full border px-2 py-0.5 text-xs ${toneClasses(kind.tone)}`}>{kind.label}</span>}
             {status && <span className={`rounded-full border px-2 py-0.5 text-xs ${toneClasses(status.tone)}`}>{status.label}</span>}

@@ -13,13 +13,14 @@ import { cn } from '@/lib/utils'
 
 interface TopbarProps {
   onMenuClick: () => void
+  paletteOpen: boolean
+  setPaletteOpen: (open: boolean) => void
 }
 
-export function Topbar({ onMenuClick }: TopbarProps) {
+export function Topbar({ onMenuClick, paletteOpen, setPaletteOpen }: TopbarProps) {
   const { pathname } = useLocation()
   const { workspace } = useWorkspace()
   const { projects, activeProject, activeProjectId, setActiveProjectId, loading } = useProjects()
-  const [paletteOpen, setPaletteOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -31,7 +32,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [])
+  }, [setPaletteOpen])
 
   // The bottom border only appears once content moves under the bar.
   useEffect(() => {

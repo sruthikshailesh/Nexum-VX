@@ -46,6 +46,7 @@ function AppRoutes() {
           <Route path="/projects/:projectId/records" element={<ProjectDetail />} />
           <Route path="/projects/:projectId/findings" element={<ProjectDetail />} />
           <Route path="/projects/:projectId/claims" element={<ProjectDetail />} />
+          <Route path="/projects/:projectId/map" element={<ProjectDetail />} />
           <Route path="/projects/:projectId/outputs" element={<ProjectDetail />} />
           <Route path="/projects/:projectId/outputs/:documentId" element={<DocumentDetail />} />
           <Route path="/knowledge" element={<Knowledge />} />

@@ -59,6 +59,7 @@ export function RecordDrawerContainer({ projectId, refId, onClose }: RecordDrawe
       record={current?.record ?? null}
       loading={key !== null && current === null}
       error={current?.error ?? null}
+      projectId={projectId}
       onClose={onClose}
       onOpenRef={(nextRef) => {
         if (projectId) {

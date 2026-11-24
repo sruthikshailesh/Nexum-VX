@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Pin } from 'lucide-react'
 import { PageHeading } from '@/components/layout/PageHeading'
+import { useAuth } from '@/hooks/useAuth'
+import { useToast } from '@/hooks/useToast'
+import { useWorkspace } from '@/hooks/useWorkspace'
+import { addPin } from '@/lib/sidebar/pins'
+import { pushRecent } from '@/lib/sidebar/recents'
 import { Spinner } from '@/components/ui/Spinner'
 import { EvidenceBadge } from '@/components/ui/EvidenceBadge'
 import { Badge } from '@/components/ui/Badge'
@@ -29,6 +35,9 @@ const RULE_DESCRIPTIONS: Record<string, string> = {
 
 export default function FindingDetail() {
   const { id } = useParams()
+  const { user } = useAuth()
+  const { workspace } = useWorkspace()
+  const { toast } = useToast()
   const [finding, setFinding] = useState<FindingListItem | null>(null)
   const [reviews, setReviews] = useState<ReviewRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -63,6 +72,17 @@ export default function FindingDetail() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load()
   }, [load, version])
+
+  useEffect(() => {
+    if (!finding) return
+    pushRecent(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+      kind: 'finding',
+      id: finding.id,
+      projectId: finding.project_id,
+      label: finding.title,
+      to: `/findings/${finding.id}`,
+    })
+  }, [finding, user?.id, workspace?.id])
 
   if (loading && !finding) {
     return (
@@ -114,6 +134,22 @@ export default function FindingDetail() {
             {formatRelativeTime(finding.reviewed_at)}
           </span>
         )}
+        <button
+          type="button"
+          aria-label="Pin finding to sidebar"
+          onClick={() => {
+            addPin(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+              kind: 'finding',
+              id: finding.id,
+              projectId: finding.project_id,
+              label: finding.title,
+            })
+            toast({ title: 'Pinned to sidebar', duration: 2000 })
+          }}
+          className="ml-auto rounded-sm p-1 text-text-faint transition-colors hover:text-primary"
+        >
+          <Pin aria-hidden className="h-4 w-4" />
+        </button>
       </div>
 
       {finding.needs_rereview && previousReview && (

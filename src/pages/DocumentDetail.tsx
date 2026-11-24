@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import {
-  ArrowLeft,
+import { ArrowLeft,
   Check,
+  Pin,
   Copy,
   Download,
   Eye,
@@ -20,8 +20,12 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { Modal } from '@/components/ui/Modal'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Textarea } from '@/components/ui/Textarea'
+import { useAuth } from '@/hooks/useAuth'
 import { useRecordPreview } from '@/hooks/useRecordPreview'
 import { useToast } from '@/hooks/useToast'
+import { useWorkspace } from '@/hooks/useWorkspace'
+import { addPin } from '@/lib/sidebar/pins'
+import { pushRecent } from '@/lib/sidebar/recents'
 import { getApiErrorMessage } from '@/lib/api/client'
 import {
   approveDocument,
@@ -65,6 +69,8 @@ export default function DocumentDetail() {
     documentId: string
   }>()
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const { workspace } = useWorkspace()
   const { toast } = useToast()
   const { openRecord } = useRecordPreview()
 
@@ -138,6 +144,17 @@ export default function DocumentDetail() {
   }, [applyPage, documentId, projectId])
 
   const dirty = Boolean(document && content !== (document.content ?? ''))
+
+  useEffect(() => {
+    if (!document) return
+    pushRecent(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+      kind: 'document',
+      id: document.id,
+      projectId,
+      label: document.title || OUTPUT_LABELS[document.kind],
+      to: `/projects/${projectId}/outputs/${document.id}`,
+    })
+  }, [document, projectId, user?.id, workspace?.id])
 
   useEffect(() => {
     if (!dirty) {
@@ -360,6 +377,22 @@ export default function DocumentDetail() {
           <h1 className="min-w-0 text-xl font-semibold text-text">
             {OUTPUT_LABELS[document.kind]}
           </h1>
+          <button
+            type="button"
+            aria-label="Pin document to sidebar"
+            onClick={() => {
+              addPin(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+                kind: 'document',
+                id: document.id,
+                projectId,
+                label: document.title || OUTPUT_LABELS[document.kind],
+              })
+              toast({ title: 'Pinned to sidebar', duration: 2000 })
+            }}
+            className="rounded-sm p-1 text-text-faint transition-colors hover:text-primary"
+          >
+            <Pin aria-hidden className="h-4 w-4" />
+          </button>
           {accepted ? (
             <Badge variant="verified">Accepted v{document.version}</Badge>
           ) : document.superseded ? (

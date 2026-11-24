@@ -76,6 +76,37 @@ export function buildRecordQueryPlan(filters: RecordFilters = {}): RecordQueryPl
   }
 }
 
+export interface MapRecord {
+  ref_id: string
+  type: RecordType
+  title: string
+  body: string | null
+  metadata: Json
+  owner: string | null
+}
+
+export async function listMapRecords(projectId: string): Promise<MapRecord[]> {
+  const { data, error } = await requireSupabase()
+    .from('records')
+    .select('ref_id, type, title, body, metadata, owner')
+    .eq('project_id', projectId)
+
+  if (error) {
+    fail(error)
+  }
+
+  return (data ?? [])
+    .filter((row) => Boolean(row.ref_id))
+    .map((row) => ({
+      ref_id: row.ref_id as string,
+      type: row.type as RecordType,
+      title: row.title,
+      body: row.body,
+      metadata: row.metadata ?? null,
+      owner: row.owner,
+    }))
+}
+
 export async function countRecords(projectId: string): Promise<number> {
   const { count, error } = await requireSupabase()
     .from('records')

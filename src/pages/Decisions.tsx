@@ -11,8 +11,11 @@ import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Tabs } from '@/components/ui/Tabs'
 import { Kbd } from '@/components/ui/Kbd'
+import { useAuth } from '@/hooks/useAuth'
 import { useProjects } from '@/hooks/useProjects'
 import { useToast } from '@/hooks/useToast'
+import { useWorkspace } from '@/hooks/useWorkspace'
+import { pushRecent } from '@/lib/sidebar/recents'
 import { useRecordPreview } from '@/hooks/useRecordPreview'
 import * as decisionsApi from '@/lib/api/decisions'
 import { DecisionCard } from '@/components/decisions/DecisionCard'
@@ -28,6 +31,8 @@ import type { DecisionItem, DecisionDetail } from '@/lib/api/decisions'
 
 export default function Decisions() {
   const { activeProject } = useProjects()
+  const { user } = useAuth()
+  const { workspace } = useWorkspace()
   const { toast } = useToast()
   const { openRecord } = useRecordPreview()
   const navigate = useNavigate()
@@ -141,6 +146,17 @@ export default function Decisions() {
       active = false
     }
   }, [drawerId])
+
+  useEffect(() => {
+    if (!drawerDetail) return
+    pushRecent(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+      kind: 'decision',
+      id: drawerDetail.id,
+      projectId,
+      label: drawerDetail.title,
+      to: `/decisions?d=${drawerDetail.id}`,
+    })
+  }, [drawerDetail, projectId, user?.id, workspace?.id])
 
   const openDrawer = useCallback(
     (id: string) => {

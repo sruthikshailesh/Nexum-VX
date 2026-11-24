@@ -1,10 +1,15 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { Pin, X } from 'lucide-react'
+import { useAuth } from '@/hooks/useAuth'
+import { useToast } from '@/hooks/useToast'
+import { useWorkspace } from '@/hooks/useWorkspace'
 import { LinkedText } from '@/components/nexum/LinkedText'
 import { RecordChip } from '@/components/nexum/RecordChip'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatDate } from '@/lib/format'
+import { addPin } from '@/lib/sidebar/pins'
+import { pushRecent } from '@/lib/sidebar/recents'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlayStack'
 import { recordTypes } from '@/lib/record-types'
 import type { RecordDetail } from '@/types/records'
@@ -14,6 +19,7 @@ interface RecordDrawerProps {
   record: RecordDetail | null
   loading?: boolean
   error?: string | null
+  projectId?: string | null
   onClose: () => void
   onOpenRef?: (refId: string) => void
 }
@@ -26,11 +32,26 @@ export function RecordDrawer({
   record,
   loading = false,
   error = null,
+  projectId = null,
   onClose,
   onOpenRef,
 }: RecordDrawerProps) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  const { user } = useAuth()
+  const { workspace } = useWorkspace()
+  const { toast } = useToast()
+
+  useEffect(() => {
+    if (!open || !record) return
+    pushRecent(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+      kind: 'record',
+      id: record.refId,
+      projectId,
+      label: record.title,
+      to: projectId ? `/projects/${projectId}/records` : undefined,
+    })
+  }, [open, record, projectId, user?.id, workspace?.id])
 
   useEffect(() => {
     if (!open) {
@@ -129,14 +150,33 @@ export function RecordDrawer({
               {record?.title ?? 'Loading record'}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close record"
-            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-text"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Pin record to sidebar"
+              onClick={() => {
+                if (!record) return
+                addPin(window.localStorage, { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }, {
+                  kind: 'record',
+                  id: record.refId,
+                  projectId,
+                  label: record.title,
+                })
+                toast({ title: 'Pinned to sidebar', duration: 2000 })
+              }}
+              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            >
+              <Pin className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close record"
+              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">

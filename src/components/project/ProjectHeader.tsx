@@ -5,6 +5,7 @@ import {
   ChevronDown,
   FileText,
   MoreHorizontal,
+  Pin,
   Pencil,
   Play,
   Plus,
@@ -15,8 +16,11 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Textarea } from '@/components/ui/Textarea'
+import { useAuth } from '@/hooks/useAuth'
 import { useOverlayLayer } from '@/hooks/useOverlayLayer'
 import { useToast } from '@/hooks/useToast'
+import { useWorkspace } from '@/hooks/useWorkspace'
+import { addPin } from '@/lib/sidebar/pins'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { deleteProject, updateProject } from '@/lib/api/projects'
 import { formatDate } from '@/lib/format'
@@ -50,7 +54,10 @@ export function ProjectHeader({
   onResetDemo,
 }: ProjectHeaderProps) {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const { workspace } = useWorkspace()
   const { toast } = useToast()
+  const sidebarScope = { userId: user?.id ?? null, workspaceId: workspace?.id ?? null }
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -295,6 +302,22 @@ export function ProjectHeader({
           <Button variant="secondary" onClick={openRecords}>
             <Plus aria-hidden className="h-4 w-4" />
             Add records
+          </Button>
+
+          <Button
+            variant="secondary"
+            onClick={() => {
+              addPin(window.localStorage, sidebarScope, {
+                kind: 'project',
+                id: project.id,
+                projectId: project.id,
+                label: project.name,
+              })
+              toast({ title: 'Pinned to sidebar', duration: 2000 })
+            }}
+          >
+            <Pin aria-hidden className="h-4 w-4" />
+            Pin
           </Button>
 
           <div ref={menuRef} className="relative">
