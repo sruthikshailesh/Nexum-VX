@@ -12,6 +12,7 @@ import { cacheKeys, invalidateCache } from '@/lib/api/cache'
 import { listFindingsWithEvidence, type FindingWithEvidence } from '@/lib/api/analysis'
 import { listLatestReviewsForFindings, type ReviewRecord } from '@/lib/api/reviews'
 import { evidenceStateOrder, evidenceStates } from '@/lib/evidence'
+import { EvidenceStateIcon } from '@/components/ui/EvidenceStateIcon'
 import { staggerStyle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import type { ProjectAnalysisInfo, ProjectSummaryData } from '@/lib/api/projects'
@@ -165,7 +166,7 @@ export function FindingsTab({
             style={staggerStyle(index)}
           >
             <div className="flex items-center gap-2">
-              <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', meta.dotClassName)} />
+              <EvidenceStateIcon state={state} className={cn('h-3 w-3', meta.textClassName)} />
               <span className="text-xs font-medium text-text">{meta.label}</span>
             </div>
             <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-text">

@@ -3,6 +3,7 @@ import { KnowledgeField } from '@/components/auth/KnowledgeField'
 import { Logo } from '@/components/brand/Logo'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { brand } from '@/lib/brand'
+import { EvidenceStateIcon } from '@/components/ui/EvidenceStateIcon'
 import { evidenceStateOrder, evidenceStates } from '@/lib/evidence'
 import { cn } from '@/lib/utils'
 
@@ -155,7 +156,7 @@ function EvidenceTicker({ reducedMotion }: { reducedMotion: boolean }) {
       className="relative flex h-14 items-center overflow-hidden rounded-full border border-border bg-surface"
     >
       <div key={state} className="flex w-full animate-slide-fade items-center gap-2.5 px-4">
-        <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', meta.dotClassName)} />
+        <EvidenceStateIcon state={state} className={cn('h-3 w-3', meta.textClassName)} />
         <span className="shrink-0 font-mono text-micro uppercase tracking-[0.18em] text-text">
           {meta.label}
         </span>
@@ -183,6 +184,10 @@ export function BrandPanel() {
       <div
         aria-hidden
         className="pointer-events-none absolute -right-16 bottom-40 h-64 w-64 animate-pulse-soft rounded-full bg-gold-soft blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="aurora pointer-events-none absolute inset-y-0 right-0 w-40 opacity-80"
       />
 
       <div className="relative z-sticky flex min-h-0 flex-1 flex-col">

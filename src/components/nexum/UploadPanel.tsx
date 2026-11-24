@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useToast } from '@/hooks/useToast'
 import { useUploadQueue, type UploadQueueItem, type UploadStatus } from '@/hooks/useUploadQueue'
+import { beginActivity } from '@/lib/activity'
 import { runAnalysis } from '@/lib/api/analysis'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { importRecords } from '@/lib/api/ingest'
@@ -188,6 +189,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
     // Files with no usable records are reported as failed in the summary.
     let failed = items.filter((item) => item.parse.records.length === 0).length
     const total = importable.length
+    const endActivity = beginActivity()
 
     for (let index = 0; index < total; index += 1) {
       if (stopRef.current) {
@@ -250,6 +252,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
       }
     }
 
+    endActivity()
     const cancelled = stopRef.current
 
     setPop(null)

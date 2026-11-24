@@ -78,7 +78,7 @@ export function ReviewFilterChips({ counts, active, onChange }: ReviewFilterChip
             className={cn(
               'rounded-full border px-3 py-1 text-xs transition-colors',
               selected
-                ? 'border-primary bg-primary-fill text-primary'
+                ? 'border-primary bg-primary-fill text-primary ring-1 ring-gold-border'
                 : 'border-border text-muted hover:border-primary-border hover:text-text',
             )}
           >

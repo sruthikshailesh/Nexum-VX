@@ -1,5 +1,7 @@
 import type { HTMLAttributes } from 'react'
+import { EvidenceStateIcon } from '@/components/ui/EvidenceStateIcon'
 import { cn } from '@/lib/utils'
+import type { EvidenceState } from '@/types'
 
 export type BadgeVariant =
   | 'neutral'
@@ -27,7 +29,13 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant
 }
 
-export function Badge({ className, variant = 'neutral', ...props }: BadgeProps) {
+const EVIDENCE_VARIANTS: BadgeVariant[] = ['verified', 'partial', 'conflicting', 'unknown']
+
+export function Badge({ className, variant = 'neutral', children, ...props }: BadgeProps) {
+  const evidenceState = EVIDENCE_VARIANTS.includes(variant)
+    ? (variant as EvidenceState)
+    : null
+
   return (
     <span
       className={cn(
@@ -36,6 +44,9 @@ export function Badge({ className, variant = 'neutral', ...props }: BadgeProps) 
         className,
       )}
       {...props}
-    />
+    >
+      {evidenceState && <EvidenceStateIcon state={evidenceState} />}
+      {children}
+    </span>
   )
 }

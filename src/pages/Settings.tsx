@@ -13,7 +13,10 @@ import {
   CardTitle,
 } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useAuth } from '@/hooks/useAuth'
+import { useAmbience, type AmbienceLevel } from '@/lib/ambience'
+import { cn } from '@/lib/utils'
 import { useSupabaseHealth } from '@/hooks/useSupabaseHealth'
 import { useToast } from '@/hooks/useToast'
 import { useWorkspace } from '@/hooks/useWorkspace'
@@ -21,6 +24,12 @@ import { isSupabaseConfigured } from '@/lib/supabase'
 import * as analysisApi from '@/lib/api/analysis'
 import { diagnoseDemo } from '@/lib/api/demo'
 import type { DiagnoseResult } from '@/lib/api/demo'
+
+const AMBIENCE_OPTIONS: Array<{ value: AmbienceLevel; label: string; hint: string }> = [
+  { value: 'off', label: 'Off', hint: 'No glyph canvases.' },
+  { value: 'subtle', label: 'Subtle', hint: 'Page headers and empty states.' },
+  { value: 'rich', label: 'Rich', hint: 'Adds a fixed layer and gold threads.' },
+]
 
 export default function Settings() {
   const { user, signOut } = useAuth()
@@ -33,6 +42,8 @@ export default function Settings() {
   const [analysisChecking, setAnalysisChecking] = useState(false)
   const [diagnosing, setDiagnosing] = useState(false)
   const [diagnoseResult, setDiagnoseResult] = useState<DiagnoseResult | null>(null)
+  const [ambience, setAmbience] = useAmbience()
+  const reducedMotion = usePrefersReducedMotion()
 
   const checkAnalysis = async () => {
     setAnalysisChecking(true)
@@ -89,7 +100,50 @@ export default function Settings() {
 
   return (
     <div className="space-y-6">
-      <PageHeading title="Settings" description="Account details and environment diagnostics." />
+      <PageHeading title="Settings" description="Account details, appearance and environment diagnostics." />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+          <CardDescription>
+            Ambience controls the decorative glyph fields. Text and data are never
+            placed on top of them.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div
+            role="group"
+            aria-label="Ambience"
+            className="grid gap-2 sm:grid-cols-3"
+          >
+            {AMBIENCE_OPTIONS.map((option) => {
+              const selected = ambience === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setAmbience(option.value)}
+                  className={cn(
+                    'rounded-md border px-3 py-2 text-left transition-colors duration-120',
+                    selected
+                      ? 'border-gold-border bg-gold-soft ring-1 ring-gold-border'
+                      : 'border-border bg-bg hover:border-primary-border',
+                  )}
+                >
+                  <span className="block text-sm font-medium text-text">{option.label}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{option.hint}</span>
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-xs text-muted">
+            Reduce motion follows your system setting; it is currently{' '}
+            <span className="text-text">{reducedMotion ? 'on' : 'off'}</span>. With it on,
+            glyph fields render a single static frame and never animate.
+          </p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

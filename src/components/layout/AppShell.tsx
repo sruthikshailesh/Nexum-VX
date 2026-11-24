@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
+import { ActivityBar } from '@/components/brand/ActivityBar'
+import { AmbientLayer, HeroBand } from '@/components/brand/HeroBand'
+import { SparkleBurst } from '@/components/brand/SparkleBurst'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { PageTransition } from '@/components/ui/PageTransition'
+import { isHeroRoute, useAmbience } from '@/lib/ambience'
 
 const SIDEBAR_COLLAPSED_KEY = 'nexum.sidebarCollapsed'
 
@@ -20,6 +24,9 @@ function readInitialCollapsed(): boolean {
 }
 
 export function AppShell() {
+  const { pathname } = useLocation()
+  const [ambience] = useAmbience()
+  const hero = isHeroRoute(pathname)
   const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -45,6 +52,9 @@ export function AppShell() {
         onCloseMobile={closeMobile}
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
+      <ActivityBar />
+      <SparkleBurst />
+
       <div
         className={
           collapsed
@@ -53,7 +63,9 @@ export function AppShell() {
         }
       >
         <Topbar onMenuClick={openMobile} paletteOpen={paletteOpen} setPaletteOpen={setPaletteOpen} />
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <main className="relative mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
+          {hero && ambience !== 'off' && <HeroBand threads={ambience === 'rich'} />}
+          {ambience === 'rich' && pathname === '/' && <AmbientLayer />}
           <PageTransition>
             <Outlet />
           </PageTransition>

@@ -141,6 +141,106 @@
     animation: crossfade-in 220ms var(--ease-out) both;
   }
 
+  /* ---------------------------------------------------------- Gold accents */
+  /* 32x2 rule under page titles. */
+  .gold-rule {
+    display: block;
+    width: 32px;
+    height: 2px;
+    border-radius: 999px;
+    background-image: var(--gold-gradient);
+  }
+
+  /* 1px top hairline for cards; brightens on hover. */
+  .card-hairline::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    border-radius: inherit;
+    background-image: var(--gold-gradient);
+    opacity: 0.32;
+    pointer-events: none;
+    transition: opacity var(--motion-base) var(--ease-out);
+  }
+
+  .card-hairline:hover::before,
+  .card-hairline:focus-within::before {
+    opacity: 0.6;
+  }
+
+  /* Cursor spotlight for interactive cards. --spot-x/--spot-y are set in JS. */
+  .card-spotlight::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      rgb(212 184 120 / 0.07),
+      transparent 68%
+    );
+    transition: opacity var(--motion-base) var(--ease-out);
+  }
+
+  .card-spotlight:hover::after {
+    opacity: 1;
+  }
+
+  /* Centred hairline that fades out at both ends. */
+  .gold-divider {
+    height: 1px;
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--gold-border) 20%,
+      var(--gold-bright) 50%,
+      var(--gold-border) 80%,
+      transparent
+    );
+    opacity: 0.5;
+  }
+
+  /* Gold glint sweep for primary buttons. */
+  .btn-glint::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .btn-glint:hover::after {
+    background-image: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgb(217 192 138 / 0.35) 48%,
+      transparent 72%
+    );
+    animation: gold-glint 600ms ease-out;
+  }
+
+  /* Cheap ambience fallback: two very slow radial gradients. */
+  .aurora {
+    background-image:
+      radial-gradient(46% 58% at 18% 22%, rgb(160 144 184 / 0.06), transparent 72%),
+      radial-gradient(42% 54% at 82% 70%, rgb(180 154 103 / 0.06), transparent 72%);
+    animation: aurora-drift 26s ease-in-out infinite;
+  }
+
+  /* Fixed ambient layer for the Overview "Rich" setting. */
+  .ambient-fixed {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.4;
+  }
+
   /* Gold wordmark accent used by the auth headline. Motion comes from
      animate-shimmer so prefers-reduced-motion can switch it off globally. */
   .text-shimmer-gold {
@@ -274,6 +374,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Glints, aurora drift and sparkles are decorative: never animate them. */
+  .btn-glint:hover::after,
+  .aurora {
+    animation: none !important;
+    background-image: none !important;
+  }
+
   *,
   ::before,
   ::after {

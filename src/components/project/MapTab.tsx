@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Search, ZoomIn, ZoomOut, Maximize2, List } from 'lucide-react'
 import { buildEdges } from '@shared/engine/graph.ts'
 import type { EdgeRecord } from '@shared/engine/graph.ts'
+import { AmbientField } from '@/components/brand/AmbientField'
+import { useAmbience } from '@/lib/ambience'
 import { listMapRecords, type MapRecord } from '@/lib/api/records'
 import { listMapFindings, type MapFindingData } from '@/lib/api/analysis'
 import { layoutMap, nodeRadius, type MapEdge, type MapNode } from '@/lib/map/layout'
@@ -35,6 +37,7 @@ interface MapTabProps {
 }
 
 export function MapTab({ projectId, onOpenRef }: MapTabProps) {
+  const [ambience] = useAmbience()
   const [records, setRecords] = useState<MapRecord[]>([])
   const [mapData, setMapData] = useState<MapFindingData>({
     states: {},
@@ -278,7 +281,9 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
               onClick={() => toggleType(type)}
               className={cn(
                 'rounded-full border px-2 py-0.5 text-xs',
-                activeTypes.has(type) ? 'border-primary bg-primary-fill text-primary' : 'border-border text-text-muted',
+                activeTypes.has(type)
+                  ? 'border-primary bg-primary-fill text-primary ring-1 ring-gold-border'
+                  : 'border-border text-text-muted',
               )}
             >
               {type}
@@ -314,7 +319,7 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
       </div>
 
       {records.length > 300 && (
-        <p className="text-xs text-gold">Showing the 300 most connected records</p>
+        <p className="text-xs text-muted">Showing the 300 most connected records</p>
       )}
 
       {showList ? (
@@ -347,7 +352,15 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
         >
-          <svg width="100%" height="100%" viewBox="0 0 800 560">
+          {ambience !== 'off' && (
+            <AmbientField variant="map" mask="none" className="opacity-80" />
+          )}
+          <svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 800 560"
+            className="relative z-10"
+          >
             <g transform={`translate(${transform.x},${transform.y}) scale(${transform.scale})`}>
               {findingEdges.map((edge) => {
                 const a = nodes.find((n) => n.ref === edge.a)

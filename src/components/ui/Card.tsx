@@ -1,6 +1,9 @@
 import { ArrowRight } from 'lucide-react'
-import type { HTMLAttributes, KeyboardEvent, ReactNode } from 'react'
+import type { HTMLAttributes, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+
+const HOVER_CAPABLE =
+  typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** Hover border, 1px lift and a sliding arrow for clickable cards. */
@@ -9,11 +12,29 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
   hideArrow?: boolean
 }
 
-export function Card({ className, interactive = false, hideArrow = false, children, ...props }: CardProps) {
+export function Card({
+  className,
+  interactive = false,
+  hideArrow = false,
+  children,
+  onPointerMove,
+  ...props
+}: CardProps) {
   const clickable = interactive && typeof props.onClick === 'function'
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    onPointerMove?.(event)
+
+    if (!interactive || !HOVER_CAPABLE) return
+
+    const rect = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty('--spot-x', `${event.clientX - rect.left}px`)
+    event.currentTarget.style.setProperty('--spot-y', `${event.clientY - rect.top}px`)
+  }
 
   return (
     <div
+      onPointerMove={handlePointerMove}
       role={clickable ? 'button' : undefined}
       tabIndex={clickable ? 0 : undefined}
       onKeyDown={
@@ -27,9 +48,9 @@ export function Card({ className, interactive = false, hideArrow = false, childr
           : undefined
       }
       className={cn(
-        'relative rounded-lg border border-border bg-surface shadow-e1',
+        'card-hairline relative rounded-lg border border-border bg-surface shadow-e1',
         interactive &&
-          'group cursor-pointer transition-[border-color,transform,box-shadow] duration-180 ease-nexum motion-lift hover:-translate-y-px hover:border-primary-border hover:shadow-e2',
+          'card-spotlight group cursor-pointer transition-[border-color,transform,box-shadow] duration-180 ease-nexum motion-lift hover:-translate-y-px hover:border-primary-border hover:shadow-e2',
         className,
       )}
       {...props}

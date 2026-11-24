@@ -122,10 +122,11 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'relative w-full animate-modal-in rounded-lg border border-border-strong bg-surface-2 shadow-e3',
+          'relative w-full animate-modal-in overflow-hidden rounded-lg border border-border-strong bg-surface-2 shadow-e3',
           SIZE_CLASSES[size],
         )}
       >
+        <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-gold-gradient opacity-50" />
         <div className="flex items-start justify-between gap-4 p-5">
           <div className="space-y-1">
             <h2 id={titleId} className="text-h3 font-semibold text-text">

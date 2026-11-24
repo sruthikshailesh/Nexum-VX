@@ -10,7 +10,6 @@ import {
   Sparkles,
   UploadCloud,
 } from 'lucide-react'
-import { AmbientField } from '@/components/brand/AmbientField'
 import { PageContainer, PageGrid } from '@/components/layout/PageLayout'
 import { ActivityHeatmap } from '@/components/overview/ActivityHeatmap'
 import { AttentionFeed } from '@/components/overview/AttentionFeed'
@@ -38,8 +37,10 @@ import { getApiErrorMessage } from '@/lib/api/client'
 import { runAnalysis } from '@/lib/api/analysis'
 import { detectProjectDecisions } from '@/lib/api/decisions'
 import { generateDocument } from '@/lib/api/documents'
+import { beginActivity } from '@/lib/activity'
 import { deriveInbox } from '@/lib/inbox/derive'
 import { projectTabPath } from '@/lib/projectTabs'
+import { triggerSparkles } from '@/lib/sparkle'
 import { staggerStyle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -116,11 +117,15 @@ export default function Dashboard() {
     async (key: ActionKey) => {
       if (!activeProject || actionState[key].disabled) return
 
+      const endActivity = beginActivity()
       setWorking(key)
 
       try {
         if (key === 'analysis') {
           const result = await runAnalysis(activeProject.id)
+          if ((activeFacts?.reviews?.pending ?? 0) === 0) {
+            triggerSparkles()
+          }
           toast({
             title: 'Analysis complete',
             description: `${result.counts.created} new, ${result.counts.updated} updated, ${result.counts.resolved} resolved findings.`,
@@ -146,10 +151,11 @@ export default function Dashboard() {
           variant: 'error',
         })
       } finally {
+        endActivity()
         setWorking(null)
       }
     },
-    [activeProject, actionState, navigate, refreshAll, toast],
+    [activeProject, actionState, activeFacts, navigate, refreshAll, toast],
   )
 
   const handleUpload = () => {
@@ -162,7 +168,7 @@ export default function Dashboard() {
       aria-labelledby="dashboard-title"
       className="relative overflow-hidden rounded-xl border border-border bg-surface shadow-e1"
     >
-      <AmbientField intensity="low" mask="radial" />
+      <div aria-hidden className="aurora absolute inset-0 opacity-80" />
       <div className="relative z-10 space-y-5 px-6 py-7">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0 space-y-2">

@@ -209,7 +209,7 @@ export function OverviewTab({
         main={
           <>
       {stale && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold-border bg-gold-soft px-4 py-2.5 text-sm text-gold">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold-border bg-gold-soft px-4 py-2.5 text-sm text-text">
           <span>Records changed since the last analysis. Findings may be out of date.</span>
           <Button
             size="sm"

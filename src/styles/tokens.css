@@ -32,17 +32,21 @@
   --primary-border: rgb(160 144 184 / 0.5);
 
   --gold: #b49a67;
+  --gold-bright: #d4b878;
   --gold-soft: rgb(48 40 26 / 0.6);
   --gold-border: rgb(180 154 103 / 0.5);
+  --gold-gradient: linear-gradient(135deg, #d9c08a 0%, #b49a67 55%, #8f7a4f 100%);
+  --gold-glow: 0 0 32px rgb(212 184 120 / 0.22);
 
   /* Evidence states — reserved exclusively for evidence meaning. */
   --verified: #6fa88a;
   --verified-soft: rgb(26 52 42 / 0.6);
   --verified-border: rgb(111 168 138 / 0.5);
 
-  --partial: #c9a961;
-  --partial-soft: rgb(54 44 26 / 0.6);
-  --partial-border: rgb(201 169 97 / 0.5);
+  /* Amber-copper, deliberately distinct from the brand gold. */
+  --partial: #d1925a;
+  --partial-soft: rgb(58 40 24 / 0.6);
+  --partial-border: rgb(209 146 90 / 0.5);
 
   --conflicting: #d18c8c;
   --conflicting-soft: rgb(58 34 34 / 0.6);

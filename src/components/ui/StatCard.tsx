@@ -34,13 +34,18 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'rounded-lg border border-border bg-surface p-4 shadow-e1',
+        'card-hairline relative overflow-hidden rounded-lg border border-border bg-surface p-4 shadow-e1',
+        tone === 'gold' && 'border-gold-border shadow-glow-gold-strong',
         className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <p className="eyebrow">{label}</p>
-        {icon && <span className="text-text-faint">{icon}</span>}
+        {icon && (
+          <span className="flex h-7 w-7 items-center justify-center rounded-md border border-gold-border/60 bg-gold-soft text-gold">
+            {icon}
+          </span>
+        )}
       </div>
       <p className={cn('tabular mt-2 text-h2 font-semibold', TONE_CLASSES[tone])}>
         {typeof value === 'number' ? formatCount(animated) : value}

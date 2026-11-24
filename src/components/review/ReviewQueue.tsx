@@ -21,6 +21,7 @@ import type { FindingWithEvidence } from '@/lib/api/analysis'
 import { evidenceStateOrder, evidenceStates } from '@/lib/evidence'
 import { findingTypeLabels } from '@/lib/findings'
 import { staggerStyle } from '@/lib/motion'
+import { triggerSparkles } from '@/lib/sparkle'
 import { cn } from '@/lib/utils'
 import {
   NOTE_MAX,
@@ -135,6 +136,18 @@ export function ReviewQueue({
           640,
         ),
       )
+
+      // All findings reviewed: a short gold burst at the success moment.
+      const stillPending = items.filter(
+        (item) =>
+          item.finding.id !== finding.id &&
+          !item.finding.resolved_at &&
+          item.finding.review_status === 'pending',
+      ).length
+
+      if (snapshot.review_status !== 'pending' && stillPending === 0) {
+        triggerSparkles()
+      }
 
       if (snapshot.review_status === 'rejected' && reviewFilter === 'pending') {
         setLeavingIds((current) => new Set(current).add(finding.id))

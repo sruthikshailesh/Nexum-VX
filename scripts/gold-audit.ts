@@ -1,12 +1,17 @@
 /**
- * Gold audit: lists every use of the gold tokens by file and fails when gold
- * is used for a primary action (primary buttons, primary controls).
+ * Gold audit: verifies the UI-7a gold budget.
  *
  * Run with: node --experimental-strip-types scripts/gold-audit.ts
  *
- * Gold is reserved for attention objects: the active nav indicator, attention
- * counts, "Needs review", "Out of date", stale banners, the selected-row marker,
- * the "now" pulse and the wordmark accent. See docs/DESIGN.md.
+ * Gold is decoration now, capped at roughly 10% of a screen. It is allowed for
+ * eyebrows, gradient rules/hairlines, icon tiles, selected rings, tab end-caps,
+ * section bullets, focus glows, glints and the existing attention objects.
+ * See docs/DESIGN.md.
+ *
+ * The audit fails when gold is:
+ *  - on the same line as a primary button fill (a gold primary action),
+ *  - part of a visible label longer than three words,
+ *  - used in an error/danger/conflicting context.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -16,10 +21,17 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
 const srcRoot = join(root, 'src')
 
-const GOLD = /(?:text|bg|border|ring|from|to|shadow|fill|stroke)-gold\b|--gold\b|bg-accent\b|text-accent\b|border-accent\b|shadow-glow-gold/g
+const GOLD =
+  /(?:text|bg|border|ring|from|to|shadow|fill|stroke)-gold\b|--gold\b|bg-accent\b|text-accent\b|border-accent\b|shadow-glow-gold/g
 
 // A gold class on the same line as a primary fill is a gold primary action.
-const PRIMARY_FILL = /(?:^|['"\s])(?:bg-primary|hover:bg-primary-hover|bg-primary-hover)\b/
+const PRIMARY_FILL = /(?:^|['"\s])(?:bg-primary(?![-a-z])|hover:bg-primary-hover|bg-primary-hover)\b/
+
+// Gold must never carry semantic error meaning.
+const ERROR_CONTEXT = /\b(?:danger|error|evidence-conflicting|conflicting)\b/
+
+// Visible text directly inside a gold-text element, on one line.
+const GOLD_LABEL = /text-gold[^>]*>\s*([^<>{}]+?)\s*</
 
 interface Hit {
   file: string
@@ -62,12 +74,32 @@ for (const [file, list] of [...byFile.entries()].sort()) {
   for (const hit of list) console.log(`  ${hit.line}: ${hit.text.slice(0, 150)}`)
 }
 
-const violations = hits.filter((hit) => GOLD.test(hit.text) && PRIMARY_FILL.test(hit.text))
+const violations: string[] = []
+
+for (const hit of hits) {
+  if (PRIMARY_FILL.test(hit.text)) {
+    violations.push(`${hit.file}:${hit.line} gold on a primary action — ${hit.text}`)
+  }
+
+  if (GOLD.test(hit.text) && ERROR_CONTEXT.test(hit.text)) {
+    violations.push(`${hit.file}:${hit.line} gold in an error/danger context — ${hit.text}`)
+  }
+
+  const label = GOLD_LABEL.exec(hit.text)
+  if (label) {
+    const words = label[1].trim().split(/\s+/).filter(Boolean).length
+    if (words > 3) {
+      violations.push(
+        `${hit.file}:${hit.line} gold label longer than 3 words (${words}) — ${label[1].trim()}`,
+      )
+    }
+  }
+}
 
 if (violations.length > 0) {
-  console.error(`\n${violations.length} gold reference(s) on a primary action:`)
-  for (const hit of violations) console.error(`  ${hit.file}:${hit.line}  ${hit.text}`)
+  console.error(`\n${violations.length} gold budget violation(s):`)
+  for (const violation of violations) console.error(`  ${violation}`)
   process.exit(1)
 }
 
-console.log('\nNo gold is used for a primary action.')
+console.log('\nGold budget holds: no primary-action gold, no long gold labels, no error gold.')

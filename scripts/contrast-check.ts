@@ -145,9 +145,45 @@ pairs.push({ label: '--bg on --primary-hover', fg: token('--bg'), bg: token('--p
 textOnSoft('--primary', '--primary-fill', 4.5, ['--bg', '--surface', '--surface-2'])
 textOnSoft('--text', '--primary-fill', 4.5, ['--bg', '--surface', '--surface-2'])
 
-// --- Gold (attention) -------------------------------------------------------
-textOnSurfaces('--gold', 4.5, ['--surface', '--surface-2'])
+// --- Gold (decoration) ------------------------------------------------------
+// Gold labels are short eyebrows and markers; they must clear AA on every layer.
+textOnSurfaces('--gold', 4.5, SURFACES)
 textOnSoft('--gold', '--gold-soft')
+textOnSoft('--gold', '--gold-soft', 4.5, ['--surface-3'])
+
+// The brighter glint is a marker/line colour, not body text: 3:1 is enough.
+for (const surface of SURFACES) {
+  pairs.push({
+    label: `--gold-bright marker on ${surface}`,
+    fg: token('--gold-bright'),
+    bg: token(surface),
+    min: 3,
+  })
+}
+
+// Glyph layers sit behind content at these maximum opacities. Text must still
+// clear AA over the brightest possible composite (12% gold, 14% primary).
+for (const surface of ['--bg', '--surface'] as const) {
+  const base = token(surface)
+  pairs.push({
+    label: `--text over 12% gold glyph layer on ${surface}`,
+    fg: token('--text'),
+    bg: over({ ...token('--gold'), a: 0.12 }, base),
+    min: 4.5,
+  })
+  pairs.push({
+    label: `--text over 14% primary glyph layer on ${surface}`,
+    fg: token('--text'),
+    bg: over({ ...token('--primary'), a: 0.14 }, base),
+    min: 4.5,
+  })
+  pairs.push({
+    label: `--text-muted over 12% gold glyph layer on ${surface}`,
+    fg: token('--text-muted'),
+    bg: over({ ...token('--gold'), a: 0.12 }, base),
+    min: 4.5,
+  })
+}
 
 // --- Evidence states --------------------------------------------------------
 for (const state of ['--verified', '--partial', '--conflicting', '--unknown'] as const) {

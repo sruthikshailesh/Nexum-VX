@@ -1,6 +1,7 @@
 import type { SidebarSection } from './types'
 
-const SECTION_KEY = 'nexum.sidebar.sections'
+// v2 starts with Projects expanded for everyone; an explicit choice sticks.
+const SECTION_KEY = 'nexum.sidebar.sections.v2'
 
 export function defaultSectionState(): Record<SidebarSection, boolean> {
   return { pinned: true, projects: true, recents: true }

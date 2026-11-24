@@ -38,7 +38,7 @@ export function Chip({
       className={cn(
         'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-small',
         VARIANT_CLASSES[variant],
-        selected && 'border-primary-border bg-primary-fill text-primary',
+        selected && 'border-primary-border bg-primary-fill text-primary ring-1 ring-gold-border',
         interactive &&
           'cursor-pointer transition-colors duration-120 hover:border-primary-border hover:text-text',
         className,

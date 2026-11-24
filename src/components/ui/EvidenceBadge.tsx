@@ -1,4 +1,5 @@
 import { evidenceStates } from '@/lib/evidence'
+import { EvidenceStateIcon } from '@/components/ui/EvidenceStateIcon'
 import { cn } from '@/lib/utils'
 import type { EvidenceState } from '@/types'
 
@@ -8,7 +9,7 @@ interface EvidenceBadgeProps {
 }
 
 export function EvidenceBadge({ state, className }: EvidenceBadgeProps) {
-  const { label, textClassName, dotClassName, badgeClassName } = evidenceStates[state]
+  const { label, textClassName, badgeClassName } = evidenceStates[state]
 
   return (
     <span
@@ -18,14 +19,7 @@ export function EvidenceBadge({ state, className }: EvidenceBadgeProps) {
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          'h-1.5 w-1.5 shrink-0 rounded-full shadow-[0_0_6px_0_currentColor]',
-          textClassName,
-          dotClassName,
-        )}
-      />
+      <EvidenceStateIcon state={state} className={cn('h-3 w-3', textClassName)} />
       {label}
     </span>
   )

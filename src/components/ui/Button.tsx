@@ -5,7 +5,7 @@ import type { ButtonSize, ButtonVariant } from '@/types'
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary text-bg shadow-[inset_0_1px_0_var(--highlight)] hover:bg-primary-hover active:bg-primary-press',
+    'btn-glint overflow-hidden bg-primary text-bg shadow-[inset_0_1px_0_var(--highlight)] hover:bg-primary-hover active:bg-primary-press',
   secondary:
     'border border-border-strong bg-surface text-text shadow-e1 hover:border-primary-border hover:bg-surface-2',
   ghost: 'text-text-muted hover:bg-surface-2 hover:text-text',

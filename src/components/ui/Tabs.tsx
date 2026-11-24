@@ -98,7 +98,9 @@ export function Tabs({ items, value, onChange, className, 'aria-label': ariaLabe
         aria-hidden
         className="absolute bottom-0 h-0.5 rounded-full bg-primary transition-[left,width] duration-[var(--motion-spring)] ease-spring"
         style={{ left: indicator.left, width: indicator.width }}
-      />
+      >
+        <span className="absolute -right-0.5 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-gold" />
+      </span>
     </div>
   )
 }

@@ -42,7 +42,9 @@ export function DecisionSummary({ counts, active, onChange }: DecisionSummaryPro
             aria-pressed={isActive}
             className={cn(
               'rounded-lg border bg-surface p-4 text-left transition-colors',
-              isActive ? 'border-primary' : 'border-border hover:border-primary-border',
+              isActive
+                ? 'border-primary ring-1 ring-gold-border'
+                : 'border-border hover:border-primary-border',
             )}
           >
             <p className="eyebrow">{tile.label}</p>

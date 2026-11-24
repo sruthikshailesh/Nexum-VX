@@ -10,6 +10,7 @@ import { useCachedResource } from '@/hooks/useCachedResource'
 import { useToast } from '@/hooks/useToast'
 import { cacheKeys } from '@/lib/api/cache'
 import { getApiErrorMessage } from '@/lib/api/client'
+import { beginActivity } from '@/lib/activity'
 import { generateDocument, getOutputsOverview } from '@/lib/api/documents'
 import { formatDate } from '@/lib/format'
 import { staggerStyle } from '@/lib/motion'
@@ -80,6 +81,7 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
 
   const handleGenerate = useCallback(
     async (kind: DocKind) => {
+      const endActivity = beginActivity()
       setWorking(kind)
 
       try {
@@ -98,6 +100,7 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
           variant: 'error',
         })
       } finally {
+        endActivity()
         setWorking(null)
       }
     },
@@ -139,7 +142,7 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
       {input.pendingCount > 0 && (
         <div className="space-y-2 rounded-xl border border-gold-border bg-gold-soft px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-medium text-gold">
+            <p className="font-medium text-text">
               {input.pendingCount} {input.pendingCount === 1 ? 'finding is' : 'findings are'} still
               pending review and are not included.
             </p>
@@ -218,7 +221,7 @@ export function OutputsTab({ projectId }: OutputsTabProps) {
                 </CardDescription>
 
                 {stale && (
-                  <p className="text-xs font-medium text-gold">Findings changed since generation</p>
+                  <p className="text-xs font-medium text-text-muted">Findings changed since generation</p>
                 )}
 
                 <dl className="space-y-1 text-xs text-muted">

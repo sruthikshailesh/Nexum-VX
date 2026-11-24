@@ -32,6 +32,7 @@ export default {
         },
         gold: {
           DEFAULT: 'var(--gold)',
+          bright: 'var(--gold-bright)',
           soft: 'var(--gold-soft)',
           border: 'var(--gold-border)',
         },
@@ -78,6 +79,10 @@ export default {
         e3: 'var(--elevation-3)',
         'glow-primary': 'var(--glow-primary)',
         'glow-gold': 'var(--glow-gold)',
+        'glow-gold-strong': 'var(--gold-glow)',
+      },
+      backgroundImage: {
+        'gold-gradient': 'var(--gold-gradient)',
       },
       zIndex: {
         sticky: 'var(--z-sticky)',
@@ -206,6 +211,23 @@ export default {
           from: { transform: 'scaleX(1)' },
           to: { transform: 'scaleX(0)' },
         },
+        'activity-sweep': {
+          '0%': { backgroundPosition: '0% 50%' },
+          '100%': { backgroundPosition: '200% 50%' },
+        },
+        'gold-glint': {
+          '0%': { transform: 'translateX(-120%) skewX(-18deg)', opacity: '0' },
+          '30%': { opacity: '0.5' },
+          '100%': { transform: 'translateX(220%) skewX(-18deg)', opacity: '0' },
+        },
+        'aurora-drift': {
+          '0%, 100%': { transform: 'translate3d(-2%, -1%, 0) scale(1)' },
+          '50%': { transform: 'translate3d(3%, 2%, 0) scale(1.06)' },
+        },
+        'sparkle-out': {
+          '0%': { opacity: '1', transform: 'translate(0, 0) scale(1)' },
+          '100%': { opacity: '0', transform: 'translate(var(--spark-x), var(--spark-y)) scale(0.2)' },
+        },
       },
       animation: {
         'toast-in': 'toast-in 320ms cubic-bezier(0.18, 1.02, 0.26, 1)',
@@ -227,6 +249,10 @@ export default {
         'drawer-in-right': 'drawer-in-right 360ms cubic-bezier(0.18, 1.02, 0.26, 1) both',
         'drawer-in-left': 'drawer-in-left 360ms cubic-bezier(0.18, 1.02, 0.26, 1) both',
         'toast-progress': 'toast-progress linear forwards',
+        'activity-sweep': 'activity-sweep 1.1s linear infinite',
+        'gold-glint': 'gold-glint 600ms ease-out',
+        'aurora-drift': 'aurora-drift 26s ease-in-out infinite',
+        'sparkle-out': 'sparkle-out 600ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
       },
     },
   },

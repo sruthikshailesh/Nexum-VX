@@ -435,7 +435,7 @@ export default function Decisions() {
       />
 
       {stale && (
-        <div className="flex items-center justify-between rounded-lg border border-accent bg-surface-2 px-4 py-2 text-sm text-accent">
+        <div className="flex items-center justify-between rounded-lg border border-gold-border bg-gold-soft px-4 py-2 text-sm text-text">
           <span>Records changed since the last decision run. Detect again for current evidence.</span>
           <Button size="sm" variant="secondary" onClick={() => void handleDetect()} loading={running}>
             Detect again

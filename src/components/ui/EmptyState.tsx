@@ -1,6 +1,8 @@
 import { type ComponentType, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { AmbientField } from '@/components/brand/AmbientField'
 import { Illustration, type IllustrationName } from '@/components/ui/illustrations'
+import { isHeroRoute, useAmbience } from '@/lib/ambience'
 import { cn } from '@/lib/utils'
 
 interface EmptyStateProps {
@@ -21,6 +23,12 @@ export function EmptyState({
   action,
   className,
 }: EmptyStateProps) {
+  const { pathname } = useLocation()
+  const [ambience] = useAmbience()
+  // Exactly one canvas per page: hero routes already have the header band, so
+  // their empty states use the cheap CSS aurora instead.
+  const showCanvas = ambience !== 'off' && !isHeroRoute(pathname)
+
   return (
     <div
       className={cn(
@@ -28,7 +36,8 @@ export function EmptyState({
         className,
       )}
     >
-      <AmbientField intensity="low" mask="radial" className="opacity-60" />
+      {ambience !== 'off' && <div aria-hidden className="aurora absolute inset-0 opacity-60" />}
+      {showCanvas && <AmbientField variant="empty" mask="radial" className="opacity-80" />}
       <div className="relative z-10 flex flex-col items-center gap-3">
         {illustration ? (
           <div className="text-primary opacity-80">

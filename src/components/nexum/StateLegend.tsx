@@ -1,4 +1,5 @@
 import { evidenceStateOrder, evidenceStates } from '@/lib/evidence'
+import { EvidenceStateIcon } from '@/components/ui/EvidenceStateIcon'
 import { cn } from '@/lib/utils'
 import type { EvidenceState } from '@/types/database'
 
@@ -17,9 +18,9 @@ export function StateLegend({ counts, className }: StateLegendProps) {
         return (
           <li key={state} className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2">
-              <span
-                aria-hidden
-                className={cn('mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', meta.dotClassName)}
+              <EvidenceStateIcon
+                state={state}
+                className={cn('mt-0.5 h-3.5 w-3.5', meta.textClassName)}
               />
               <div>
                 <p className="text-sm font-medium text-text">{meta.label}</p>

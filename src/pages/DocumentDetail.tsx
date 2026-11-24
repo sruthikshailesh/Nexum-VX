@@ -39,7 +39,9 @@ import { evidenceStates } from '@/lib/evidence'
 import { formatDate } from '@/lib/format'
 import { OUTPUT_LABELS, outputFilename } from '@/lib/outputs'
 import type { GenerationInput } from '@/lib/outputs'
+import { beginActivity } from '@/lib/activity'
 import { projectTabPath } from '@/lib/projectTabs'
+import { triggerSparkles } from '@/lib/sparkle'
 import type { DocumentRow } from '@/types/database'
 
 type ViewMode = 'preview' | 'edit'
@@ -252,6 +254,7 @@ export default function DocumentDetail() {
 
     try {
       await approveDocument(document.id, approveNote.trim() || null)
+      triggerSparkles()
       setApproveOpen(false)
       setApproveNote('')
       setStatusMessage('Document approved and locked.')
@@ -281,6 +284,7 @@ export default function DocumentDetail() {
 
     setRegenerateOpen(false)
     setStatusMessage('Regenerating…')
+    const endActivity = beginActivity()
 
     try {
       const next = await generateDocument(projectId, document.kind)
@@ -297,6 +301,8 @@ export default function DocumentDetail() {
         description: getApiErrorMessage(generateError),
         variant: 'error',
       })
+    } finally {
+      endActivity()
     }
   }, [document, navigate, projectId, toast])
 
@@ -533,7 +539,7 @@ export default function DocumentDetail() {
               This version was superseded by a newer accepted version.
             </div>
           ) : (
-            <div className="no-print rounded-lg border border-gold-border bg-gold-soft px-3 py-2 text-xs text-gold">
+            <div className="no-print rounded-lg border border-gold-border bg-gold-soft px-3 py-2 text-xs text-text">
               Draft: not approved. Review before sharing.
             </div>
           )}

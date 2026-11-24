@@ -9,8 +9,10 @@ export interface ProgressProps {
 }
 
 const TONE_CLASSES = {
-  primary: 'bg-primary',
-  gold: 'bg-gold',
+  // Purple-to-gold fill for ratios and review progress; evidence bars keep
+  // their own state colours via SegmentedBar.
+  primary: 'bg-[linear-gradient(90deg,var(--primary),var(--gold))]',
+  gold: 'bg-[linear-gradient(90deg,var(--gold-border),var(--gold-bright),var(--gold))]',
   verified: 'bg-evidence-verified',
 } as const
 

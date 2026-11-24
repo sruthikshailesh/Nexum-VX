@@ -28,14 +28,17 @@ must use the mapped utilities, never a hex value.
 | `--primary-soft` | `rgba(160,144,184,0.14)` | Glows, halos, selection, focus halo |
 | `--primary-fill` | `rgba(54,44,70,0.7)` | Tinted active fills that carry text (nav, tabs, chips, selected rows) |
 | `--primary-border` | `rgba(160,144,184,0.5)` | Focus and active borders |
-| `--gold` | `#B49A67` | The highlight of the moment |
+| `--gold` | `#B49A67` | Brand accent: eyebrows, hairlines, icon tiles, markers |
+| `--gold-bright` | `#D4B878` | Glints, tab end-caps, the pulsing hero node |
+| `--gold-gradient` | `#D9C08A → #B49A67 55% → #8F7A4F` | Rules, hairlines, dividers |
+| `--gold-glow` | `0 0 32px rgba(212,184,120,0.22)` | The featured attention tile |
 
 Evidence colours are reserved for evidence meaning and nothing else:
 
 | State | Token | Wording |
 | --- | --- | --- |
 | Verified | `--verified` `#6FA88A` | Supported by consistent evidence |
-| Partially verified | `--partial` `#C9A961` | Some evidence exists. Completion is unconfirmed |
+| Partially verified | `--partial` `#D1925A` (amber-copper) | Some evidence exists. Completion is unconfirmed |
 | Conflicting | `--conflicting` `#D18C8C` | Sources disagree, or an older record is outdated |
 | Unknown | `--unknown` `#969AA6` | No evidence found. Absence is not proof |
 
@@ -80,25 +83,46 @@ Rules that keep the audit green:
 ### Gold audit
 
 `npm run check:gold` (`scripts/gold-audit.ts`) lists every gold reference by file and
-fails when gold shares a line with a primary fill (that is: a gold primary action).
-Current references are attention objects, stale banners, the attention button/badge
-variants, the selected-row marker, the "now" pulse and the wordmark accent. The 404
-eyebrow was gold decoration and is now muted; the `document` record-type chip lost its
-accent so gold no longer tints a record type.
+fails when gold is on a primary-action line, inside a visible label longer than three
+words, or in an error/danger/conflicting context. Gold labels that survive are short:
+eyebrows, badges, markers and icon tiles.
+
+### Gold budget (UI-7a)
+
+Gold is decoration now, capped at roughly **10% of a screen**. Purple remains the only
+interactive colour. Allowed uses:
+
+- **PageHeader**: gold eyebrow and a 32×2px gold-gradient rule under the title.
+- **StatCards / summary tiles**: gold-soft icon tiles with a gold icon and a 1px
+gold-gradient hairline on the top edge (40% opacity). The attention tile (Open
+Conflicts, Open questions) gets the stronger gold border and `--gold-glow`.
+- **Selected filters/chips**: a gold border ring around the active state.
+- **Tabs**: the sliding underline stays purple, with a small gold end-cap dot.
+- **Cards**: the top hairline brightens on hover.
+- **Progress bars**: purple-to-gold gradient fill (review progress, health ratios).
+The four-state `SegmentedBar` keeps evidence colours only.
+- **Section dividers**: a centred gold-gradient hairline that fades at both ends.
+- **SectionHeader**: a small gold diamond bullet before the eyebrow.
+- **Modals and drawers**: a gold hairline on the top edge.
+- **Primary buttons**: purple, with a 600ms diagonal gold glint on hover (disabled
+under reduced motion).
+- The active nav marker, badges, the wordmark accent and the logo node as before.
+
+Never: gold body text, gold large fills (soft tints maximum 12%), gold for errors or
+danger, gold behind long text, or gold on disabled controls.
 
 ### Colour-role rules
 
 - Purple is for anything a user can act on or that is currently active: buttons, links,
   focus, active nav, selected tabs, inputs.
-- Gold is only for the highlight of the moment:
-  - the active nav indicator,
-  - attention counts (Open Conflicts, "Needs review", "Out of date"),
-  - stale banners,
-  - the selected-row marker in tables,
-  - the "now" pulse,
-  - the wordmark accent.
-- Gold never appears on a primary button and must cover under ~5% of any screen.
-- Evidence colours appear only on evidence badges, bars, dots and state text.
+- Gold is decoration and attention only. Attention objects remain: the active nav
+  marker, attention counts, "Needs review", "Out of date", the selected-row marker,
+  the "now" pulse and the wordmark accent. Stale banners keep a gold border and soft
+  fill but their sentences use `--text`.
+- Gold never appears on a primary button fill.
+- Evidence colours appear only on evidence badges, bars, dots and state text. Every
+  state has an icon so colour is never the only cue: verified = check, partial =
+  half-filled circle, conflicting = alert triangle, unknown = question mark.
 
 ## Radius
 
@@ -155,16 +179,30 @@ opacity/state changes. `GlyphField` renders nothing at all.
 
 ## Ambience
 
-`GlyphField` (`src/components/brand/GlyphField.tsx`) is the login animation extracted
-for reuse: drifting evidence glyphs on a canvas.
+`GlyphField` (`src/components/brand/GlyphField.tsx`) draws the ambient canvases, loaded
+lazily through `AmbientField`. Variants and placement:
 
-- Props: `intensity` (`low` ≈8% opacity / slow drift, `medium`), `color`, `mask`
-  (`radial` | `top` | `bottom` | `none`) for the CSS edge fade.
-- Used only by `AmbientField` (lazy `Suspense` wrapper, so the canvas code is a separate
-  chunk) behind the Overview hero and inside `EmptyState`. Never behind tables or forms.
-- Pauses via `IntersectionObserver` when off-screen and on `visibilitychange`; `dpr` is
-  capped at 2; the rAF loop, observers and listeners are torn down on unmount.
-- Returns `null` under `prefers-reduced-motion: reduce`.
+| Variant | Where | Character |
+| --- | --- | --- |
+| `hero` | One 200px band behind the header on Overview, Projects, Knowledge Base, Findings, Decisions, Outputs | ~28 glyphs, connecting nodes, a gold node pulsing every 6s; Rich adds a short gold thread |
+| `empty` | EmptyState bodies on pages without a hero band | Sparse glyphs, no canvas on hero routes (one canvas per page) |
+| `map` | Dot grid behind the interactive Knowledge Map | Faint grid, gold intersection dots, static |
+| `ambient` | Overview only, in the Rich setting | ~18 slow glyphs at 4% opacity, no lines |
+
+The CSS-only `.aurora` glow (purple + gold-soft radial gradients, 6% opacity) is the
+cheap fallback on hero routes' empty states, the Overview hero strip and the login
+panel edge.
+
+Settings → Appearance → Ambience stores `nexum.ambience`: **Off** (no canvases),
+**Subtle** (default: hero and empty), **Rich** (adds the fixed ambient layer and gold
+threads). Reduce motion follows the system setting and is shown there.
+
+Performance and safety: devicePixelRatio capped at 2; hero and ambient capped at 30fps;
+the loop pauses when the tab is hidden or the element leaves the viewport; below 768px
+and under `prefers-reduced-motion` a single static frame is drawn (never animated); the
+canvas code is a separate chunk; observers, rAF loops and listeners are torn down on
+unmount. Text never sits on a glyph layer brighter than 12% gold / 14% primary, verified
+by `check:contrast`.
 
 ## Accessibility
 
@@ -194,6 +232,16 @@ for reuse: drifting evidence glyphs on a canvas.
   pages that do not use it.
 - Observers, rAF loops, timers and listeners are created per mount and removed on
   unmount; nothing accumulates across route changes.
+
+## Engagement
+
+- **Cursor spotlight**: interactive `Card`s update `--spot-x`/`--spot-y` from a
+  pointermove and show a soft gold-soft radial gradient. Hover-capable devices only.
+- **Activity bar**: a 2px purple-to-gold sweep at the top of the shell during analysis,
+  uploads, decision detection and document generation (`src/lib/activity.ts`).
+- **Sparkles**: 12 gold particles for 600ms after all findings are reviewed, a document
+  is approved, or analysis completes with nothing pending. Reduced motion skips it.
+- Count-ups run once per mount; stagger entrances use the same tokens.
 
 ## Component inventory
 

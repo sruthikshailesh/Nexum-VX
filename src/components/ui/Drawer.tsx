@@ -113,6 +113,7 @@ export function Drawer({
           widthClassName,
         )}
       >
+        <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-gold-gradient opacity-50" />
         <div className="flex items-start justify-between gap-4 border-b border-border p-5">
           <div className="space-y-1">
             <h2 id={titleId} className="text-h3 font-semibold text-text">

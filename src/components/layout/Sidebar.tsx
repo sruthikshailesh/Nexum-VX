@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChevronDown,
@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/useToast'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { useRecordPreview } from '@/hooks/useRecordPreview'
 import { useLoadDemo } from '@/hooks/useLoadDemo'
+import { beginActivity } from '@/lib/activity'
 import { countFindingsByState, countPendingConflicting, totalFindings } from '@/lib/api/findings'
 import { createProject, updateProject } from '@/lib/api/projects'
 import { detectProjectDecisions } from '@/lib/api/decisions'
@@ -126,9 +127,6 @@ export function Sidebar({
   const [conflictCounts, setConflictCounts] = useState<Record<string, number>>({})
   const [findingCounts, setFindingCounts] = useState<Record<string, number>>({})
 
-  const desktopNavRef = useRef<HTMLElement>(null)
-  const [indicatorTop, setIndicatorTop] = useState<number | null>(null)
-
   useEffect(() => {
     let active = true
     void (async () => {
@@ -174,16 +172,6 @@ export function Sidebar({
       active = false
     }
   }, [projects])
-
-  useEffect(() => {
-    const nav = desktopNavRef.current
-    const active = nav?.querySelector<HTMLElement>('a[aria-current="page"]')
-    if (!nav || !active) {
-      setIndicatorTop(null)
-      return
-    }
-    setIndicatorTop(active.offsetTop + active.offsetHeight / 2)
-  }, [pathname, collapsed])
 
   const toggleSection = useCallback(
     (section: 'pinned' | 'projects' | 'recents') => {
@@ -313,12 +301,14 @@ export function Sidebar({
       navigate('/decisions')
       return
     }
+    const endActivity = beginActivity()
     try {
       await detectProjectDecisions(activeProjectId)
       toast({ title: 'Decisions detected', variant: 'success' })
     } catch (error) {
       toast({ title: 'Could not detect decisions', description: getApiErrorMessage(error), variant: 'error' })
     } finally {
+      endActivity()
       navigate('/decisions')
     }
   }
@@ -329,14 +319,7 @@ export function Sidebar({
   )
 
   const renderNav = (isCollapsed: boolean) => (
-    <nav ref={desktopNavRef} aria-label="Main navigation" className="relative flex flex-col gap-0.5">
-      {!isCollapsed && indicatorTop !== null && (
-        <span
-          aria-hidden
-          className="absolute left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-gold transition-[top] duration-[var(--motion-spring)] ease-spring"
-          style={{ top: indicatorTop }}
-        />
-      )}
+    <nav aria-label="Main navigation" className="relative flex flex-col gap-0.5">
       <p className={cn('eyebrow px-2 pb-1 pt-1', isCollapsed && 'sr-only')}>Navigation</p>
       {navItems.map((item) => {
         const Icon = item.icon
@@ -365,6 +348,13 @@ export function Sidebar({
               isSoon && 'cursor-default opacity-60',
             )}
           >
+            {isActivePath && (
+              <span
+                aria-hidden
+                data-nav-marker
+                className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-gold"
+              />
+            )}
             <Icon aria-hidden className={cn('h-4 w-4 shrink-0', isActivePath ? 'text-primary' : 'text-text-faint')} />
             {!isCollapsed && <span className="truncate">{item.label}</span>}
             {!isCollapsed && badge ? (
@@ -697,7 +687,7 @@ export function Sidebar({
   )
 
   const content = (isCollapsed: boolean) => (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <div
         className={cn(
           'flex h-16 shrink-0 items-center border-b border-border',
@@ -719,10 +709,10 @@ export function Sidebar({
           </span>
           {!isCollapsed && (
             <span className="flex min-w-0 flex-col text-left">
-              <span className="truncate text-small font-semibold uppercase tracking-[0.24em] text-text">
+              <span className="truncate text-small font-semibold uppercase tracking-[0.18em] text-text">
                 NEXUM
               </span>
-              <span className="truncate text-nano uppercase tracking-[0.18em] text-text-faint">
+              <span className="whitespace-nowrap text-[8px] uppercase leading-[1.2] tracking-[0.04em] text-text-faint">
                 Project Intelligence
               </span>
             </span>
@@ -751,9 +741,9 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="relative flex-1 overflow-hidden">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-surface to-transparent" />
-        <div className="h-full overflow-y-auto px-2 py-3">
+        <div className="h-full overflow-y-auto overscroll-contain px-2 py-3">
           <div className="space-y-4">
             <button
               type="button"
@@ -768,31 +758,40 @@ export function Sidebar({
             </button>
 
             {!isCollapsed && activeProjectId && (
-              <div className="space-y-0.5">
-                <button
-                  type="button"
-                  onClick={() => navigate('/knowledge?upload=1')}
-                  className="flex h-9 w-full items-center gap-3 rounded-sm px-3 text-sm text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
-                >
-                  <Upload aria-hidden className="h-4 w-4 shrink-0 text-text-faint" />
-                  <span className="truncate">Upload records</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRunAnalysis}
-                  className="flex h-9 w-full items-center gap-3 rounded-sm px-3 text-sm text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
-                >
-                  <Zap aria-hidden className="h-4 w-4 shrink-0 text-text-faint" />
-                  <span className="truncate">Run analysis</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDetectDecisions()}
-                  className="flex h-9 w-full items-center gap-3 rounded-sm px-3 text-sm text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
-                >
-                  <SearchCheck aria-hidden className="h-4 w-4 shrink-0 text-text-faint" />
-                  <span className="truncate">Detect decisions</span>
-                </button>
+              <div className="space-y-0.5 rounded-md border border-border bg-surface-2/30 p-1">
+                <p className="eyebrow px-1 pb-0.5 pt-0.5 text-[9px] tracking-[0.1em]">
+                  Quick actions
+                </p>
+                {(
+                  [
+                    {
+                      label: 'Upload records',
+                      icon: Upload,
+                      onClick: () => navigate('/knowledge?upload=1'),
+                    },
+                    { label: 'Run analysis', icon: Zap, onClick: handleRunAnalysis },
+                    {
+                      label: 'Detect decisions',
+                      icon: SearchCheck,
+                      onClick: () => void handleDetectDecisions(),
+                    },
+                  ] as const
+                ).map((action) => {
+                  const Icon = action.icon
+                  return (
+                    <button
+                      key={action.label}
+                      type="button"
+                      onClick={action.onClick}
+                      className="flex h-8 w-full items-center gap-2 rounded-sm px-1.5 text-fine text-text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-text"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-border bg-surface text-primary">
+                        <Icon aria-hidden className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="truncate">{action.label}</span>
+                    </button>
+                  )
+                })}
               </div>
             )}
 

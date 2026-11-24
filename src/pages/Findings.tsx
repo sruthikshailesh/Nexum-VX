@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { useProjects } from '@/hooks/useProjects'
 import { useToast } from '@/hooks/useToast'
 import { useRecordPreview } from '@/hooks/useRecordPreview'
+import { beginActivity } from '@/lib/activity'
 import * as analysisApi from '@/lib/api/analysis'
 import type { FindingWithEvidence } from '@/lib/api/analysis'
 import { listLatestReviewsForFindings, type ReviewRecord } from '@/lib/api/reviews'
@@ -102,6 +103,7 @@ export default function Findings() {
 
   const handleRun = async () => {
     if (!projectId) return
+    const endActivity = beginActivity()
     setRunning(true)
     try {
       const res = await analysisApi.runAnalysis(projectId)
@@ -119,6 +121,7 @@ export default function Findings() {
         variant: 'error',
       })
     } finally {
+      endActivity()
       setRunning(false)
     }
   }
@@ -164,7 +167,7 @@ export default function Findings() {
       )}
 
       {stale && (
-        <div className="flex items-center justify-between rounded-lg border border-accent bg-surface-2 px-4 py-2 text-sm text-accent">
+        <div className="flex items-center justify-between rounded-lg border border-gold-border bg-gold-soft px-4 py-2 text-sm text-text">
           <span>Records changed since the last analysis. Run again for current evidence.</span>
           <Button size="sm" variant="secondary" onClick={() => void handleRun()}>
             Run again
