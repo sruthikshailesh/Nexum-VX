@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Braces, FileText, Table2, UploadCloud, X } from 'lucide-react'
-import { DunkStage, type DunkPhase } from '@/components/nexum/DunkStage'
+import { DunkStage } from '@/components/nexum/DunkStage'
 import { FilePreview } from '@/components/nexum/FilePreview'
 import { RollingLoader } from '@/components/nexum/RollingLoader'
 import { Badge, type BadgeVariant } from '@/components/ui/Badge'
@@ -14,6 +14,11 @@ import { getApiErrorMessage } from '@/lib/api/client'
 import { importRecords } from '@/lib/api/ingest'
 import { MAX_FILES_PER_BATCH } from '@/lib/ingest'
 import { countLinks } from '@/lib/links'
+import { runDunkBatch } from '@/lib/dunk/orchestrator'
+import { paceFor } from '@/lib/dunk/pacing'
+import { primeDunkSound } from '@/lib/dunk/sound'
+import type { DunkCard } from '@/components/nexum/DunkScene'
+import type { ShotPlan } from '@/lib/dunk/types'
 import { extensionOf } from '@/lib/ingest/normalise'
 import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -85,10 +90,16 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
   const [running, setRunning] = useState(false)
   const [runPath, setRunPath] = useState<'plain' | 'dunk' | null>(null)
   const [dunkOpen, setDunkOpen] = useState(false)
-  const [dunkPhase, setDunkPhase] = useState<DunkPhase>('idle')
   const [dunkFileId, setDunkFileId] = useState<string | null>(null)
-  const [pop, setPop] = useState<string | null>(null)
+  const [dunkShot, setDunkShot] = useState<ShotPlan | null>(null)
+  const [dunkWaiting, setDunkWaiting] = useState(false)
+  const [dunkStack, setDunkStack] = useState<DunkCard[]>([])
+  const [dunkCrumpleMs, setDunkCrumpleMs] = useState(700)
+  const [dunkProgress, setDunkProgress] = useState({ imported: 0, total: 0, records: 0 })
   const [announce, setAnnounce] = useState('')
+  const shotResolveRef = useRef<((error?: unknown) => void) | null>(null)
+  const waitTimerRef = useRef<number | null>(null)
+  const sceneFailureRef = useRef<unknown>(null)
 
   const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null
   const importable = items.filter(isImportable)
@@ -105,6 +116,16 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
     dropzoneRef.current?.focus()
     dropzoneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [highlight])
+
+  // Never leave the orchestration awaiting a shot that can no longer finish.
+  useEffect(() => {
+    return () => {
+      if (waitTimerRef.current !== null) {
+        window.clearTimeout(waitTimerRef.current)
+      }
+      shotResolveRef.current?.()
+    }
+  }, [])
 
   const openPicker = () => {
     inputRef.current?.click()
@@ -141,8 +162,9 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
     setSelectedId(null)
     setDunkOpen(false)
     setDunkFileId(null)
-    setDunkPhase('idle')
-    setPop(null)
+    setDunkShot(null)
+    setDunkWaiting(false)
+    setDunkStack([])
     setAnnounce('Queue cleared.')
   }
 
@@ -168,6 +190,13 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
     }
   }
 
+  const clearWaitTimer = () => {
+    if (waitTimerRef.current !== null) {
+      window.clearTimeout(waitTimerRef.current)
+      waitTimerRef.current = null
+    }
+  }
+
   const runImport = async (mode: 'plain' | 'dunk') => {
     if (running || importable.length === 0) {
       return
@@ -187,67 +216,163 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
     let updated = 0
     let links = 0
     // Files with no usable records are reported as failed in the summary.
-    let failed = items.filter((item) => item.parse.records.length === 0).length
+    const initialFailed = items.filter((item) => item.parse.records.length === 0).length
+    let failed = initialFailed
     const total = importable.length
     const endActivity = beginActivity()
 
-    for (let index = 0; index < total; index += 1) {
-      if (stopRef.current) {
-        break
-      }
+    // Both paths call this exact function, so Dunk it and Import save the same
+    // records in the same order.
+    const importOne = async (item: UploadQueueItem) => {
+      const result = await importRecords({
+        projectId,
+        fileName: item.fileName,
+        mime: item.mime,
+        sizeBytes: item.size,
+        records: item.parse.records,
+      })
 
-      const item = importable[index]
-      setSelectedId(item.id)
-      setDunkFileId(item.id)
-      setDunkPhase('idle')
-      setPop(null)
-      setAnnounce(`Importing ${item.fileName}, file ${index + 1} of ${total}.`)
+      links += countLinks(item.parse.records)
+      onImported()
+      return result
+    }
 
-      if (mode === 'dunk' && !skipRef.current) {
-        await delay(150)
+    if (mode === 'dunk') {
+      const jobs = importable.map((item) => ({
+        id: item.id,
+        fileName: item.fileName,
+        recordCount: item.parse.records.length,
+      }))
+      const pace = paceFor(jobs.length)
+      setDunkProgress({ imported: 0, total: jobs.length, records: 0 })
+      const itemsById = new Map(importable.map((item) => [item.id, item]))
 
-        if (!skipRef.current) {
-          setDunkPhase('flying')
-          await delay(reducedMotion ? 260 : 950)
-        }
-      }
+      const result = await runDunkBatch(
+        jobs,
+        {
+          importOne: (job) => {
+            const item = itemsById.get(job.id)
 
-      if (mode === 'dunk' && !skipRef.current) {
-        setDunkPhase('landed')
-        setPop(`+${item.parse.records.length} records`)
-      }
+            if (!item) {
+              throw new Error(`${job.fileName} is no longer in the queue`)
+            }
 
-      updateItem(item.id, { status: 'importing', error: null })
+            return importOne(item)
+          },
+          update: (job, patch) => updateItem(job.id, patch),
+          announce: setAnnounce,
+          onCrumple: (job, crumpleMs) => {
+            clearWaitTimer()
+            sceneFailureRef.current = null
+            setSelectedId(job.id)
+            setDunkFileId(job.id)
+            setDunkShot(null)
+            setDunkWaiting(false)
+            setDunkCrumpleMs(crumpleMs)
+            const index = jobs.findIndex((entry) => entry.id === job.id)
+            setDunkStack(
+              jobs
+                .slice(index + 1, index + 11)
+                .map((entry) => ({ fileName: entry.fileName, recordCount: entry.recordCount })),
+            )
+            // Show "importing" only if the import outlives the aim beat.
+            waitTimerRef.current = window.setTimeout(() => {
+              setDunkWaiting(true)
+              waitTimerRef.current = null
+            }, 120 + pace.crumpleMs + (pace.quick ? 120 : 350))
+          },
+          playShot: (plan) =>
+            new Promise<void>((resolve, reject) => {
+              if (sceneFailureRef.current) {
+                reject(sceneFailureRef.current)
+                return
+              }
 
-      try {
-        const result = await importRecords({
-          projectId,
-          fileName: item.fileName,
-          mime: item.mime,
-          sizeBytes: item.size,
-          records: item.parse.records,
+              clearWaitTimer()
+              setDunkWaiting(false)
+              shotResolveRef.current = (error?: unknown) => {
+                shotResolveRef.current = null
+
+                if (error) {
+                  reject(error)
+                } else {
+                  resolve()
+                }
+              }
+              setDunkShot(plan)
+            }),
+          progress: setDunkProgress,
+          wait: delay,
+          isSkipped: () => skipRef.current,
+          isCancelled: () => stopRef.current,
+          reducedMotion,
+        },
+        initialFailed,
+      )
+
+      filesImported = result.imported
+      created = result.created
+      updated = result.updated
+      failed = result.failed
+
+      if (result.animationStopped) {
+        toast({
+          title: 'Animation stopped, finishing import',
+          description: 'The rest of the batch used the plain import path.',
         })
+      }
 
-        filesImported += 1
-        created += result.created
-        updated += result.updated
-        links += countLinks(item.parse.records)
-        updateItem(item.id, { status: 'imported', result, error: null })
-        setAnnounce(`${item.fileName} imported: ${result.created} created, ${result.updated} updated.`)
-        onImported()
+      // Skip, cancel and animation failures finish the remaining files plainly.
+      const remaining = new Set(result.remaining.map((job) => job.id))
 
-        if (mode === 'dunk' && !skipRef.current) {
-          await delay(400)
+      for (const item of importable) {
+        if (!remaining.has(item.id)) {
+          continue
         }
-      } catch (error) {
-        failed += 1
-        updateItem(item.id, { status: 'error', error: getApiErrorMessage(error) })
-        setAnnounce(`${item.fileName} could not be imported.`)
 
-        if (mode === 'dunk') {
-          setPop(null)
-          setDunkPhase('bounce')
-          await delay(650)
+        setSelectedId(item.id)
+        setAnnounce(`Importing ${item.fileName}.`)
+        updateItem(item.id, { status: 'importing', error: null })
+
+        try {
+          const imported = await importOne(item)
+          filesImported += 1
+          created += imported.created
+          updated += imported.updated
+          updateItem(item.id, { status: 'imported', result: imported, error: null })
+          setAnnounce(
+            `${item.fileName} imported: ${imported.created} created, ${imported.updated} updated.`,
+          )
+        } catch (error) {
+          failed += 1
+          updateItem(item.id, { status: 'error', error: getApiErrorMessage(error) })
+          setAnnounce(`${item.fileName} could not be imported.`)
+        }
+      }
+    } else {
+      for (let index = 0; index < total; index += 1) {
+        if (stopRef.current) {
+          break
+        }
+
+        const item = importable[index]
+        setSelectedId(item.id)
+        setAnnounce(`Importing ${item.fileName}, file ${index + 1} of ${total}.`)
+        updateItem(item.id, { status: 'importing', error: null })
+
+        try {
+          const imported = await importOne(item)
+          filesImported += 1
+          created += imported.created
+          updated += imported.updated
+          updateItem(item.id, { status: 'imported', result: imported, error: null })
+          setAnnounce(
+            `${item.fileName} imported: ${imported.created} created, ${imported.updated} updated.`,
+          )
+        } catch (error) {
+          failed += 1
+          updateItem(item.id, { status: 'error', error: getApiErrorMessage(error) })
+          setAnnounce(`${item.fileName} could not be imported.`)
         }
       }
     }
@@ -255,9 +380,11 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
     endActivity()
     const cancelled = stopRef.current
 
-    setPop(null)
-    setDunkPhase('idle')
+    clearWaitTimer()
+    setDunkShot(null)
+    setDunkWaiting(false)
     setDunkFileId(null)
+    setDunkStack([])
     setRunPath(null)
     setRunning(false)
 
@@ -436,7 +563,10 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => void runImport('dunk')}
+                onClick={() => {
+                  primeDunkSound()
+                  void runImport('dunk')
+                }}
                 disabled={importable.length === 0 || running}
               >
                 <BasketballIcon className="h-4 w-4 text-text-faint" />
@@ -447,6 +577,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
                   variant="ghost"
                   onClick={() => {
                     skipRef.current = true
+                    shotResolveRef.current?.()
                   }}
                 >
                   Skip animation
@@ -458,6 +589,7 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
                   onClick={() => {
                     stopRef.current = true
                     skipRef.current = true
+                    shotResolveRef.current?.()
                   }}
                 >
                   Cancel remaining
@@ -473,10 +605,19 @@ export function UploadPanel({ projectId, existingRefIds, onImported, highlight =
               <DunkStage
                 fileName={dunkItem?.fileName ?? null}
                 recordCount={dunkItem?.parse.records.length ?? 0}
-                phase={dunkPhase}
-                pop={pop}
                 error={dunkItem?.error ?? null}
+                stack={dunkStack}
+                shot={dunkShot}
+                waiting={dunkWaiting}
+                crumpleMs={dunkCrumpleMs}
+                quick={dunkCrumpleMs < 500}
+                progress={dunkProgress}
                 reducedMotion={reducedMotion}
+                onShotComplete={() => shotResolveRef.current?.()}
+                onShotError={(error) => {
+                  sceneFailureRef.current = error
+                  shotResolveRef.current?.(error)
+                }}
               />
             )}
           </div>

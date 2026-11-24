@@ -14,3 +14,8 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>,
 )
+
+// Scroll diagnostics for development only; the import is dropped in a build.
+if (import.meta.env.DEV) {
+  void import('@/lib/devScrollProbe').then((probe) => probe.installScrollProbe())
+}

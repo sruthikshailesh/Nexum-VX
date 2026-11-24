@@ -7,6 +7,7 @@ import { useAmbience } from '@/lib/ambience'
 import { listMapRecords, type MapRecord } from '@/lib/api/records'
 import { listMapFindings, type MapFindingData } from '@/lib/api/analysis'
 import { layoutMap, nodeRadius, type MapEdge, type MapNode } from '@/lib/map/layout'
+import { MAP_WHEEL_HINT, shouldZoomOnWheel } from '@/lib/map/wheel'
 import { readShowFindingRelations, writeShowFindingRelations } from '@/lib/map/prefs'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -56,6 +57,8 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
   const [onlyFindings, setOnlyFindings] = useState(false)
   const [showList, setShowList] = useState(false)
   const [focusRef, setFocusRef] = useState<string | null>(null)
+  /** Enabled by clicking the map: from then on the wheel zooms it. */
+  const [interactionMode, setInteractionMode] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const draggingRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null)
 
@@ -174,11 +177,34 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
     return new Set(adjacency.get(highlighted) ?? [])
   }, [highlighted, adjacency])
 
-  const handleWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    const delta = event.deltaY > 0 ? 0.9 : 1.1
-    setTransform((current) => ({ ...current, scale: Math.min(4, Math.max(0.3, current.scale * delta)) }))
-  }, [])
+  // The map must never swallow page scrolling. Only a deliberate zoom gesture
+  // (Ctrl/Cmd, keyboard focus, or interaction mode) consumes the wheel; every
+  // other wheel event is left alone so the page scrolls normally.
+  useEffect(() => {
+    const element = containerRef.current
+    if (!element) return
+
+    const onWheel = (event: WheelEvent) => {
+      const zoom = shouldZoomOnWheel({
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        focused: document.activeElement === element,
+        interactionMode,
+      })
+      if (!zoom) return
+
+      event.preventDefault()
+      const delta = event.deltaY > 0 ? 0.9 : 1.1
+      setTransform((current) => ({
+        ...current,
+        scale: Math.min(4, Math.max(0.3, current.scale * delta)),
+      }))
+    }
+
+    // Non-passive only because a zoom gesture must cancel the page scroll.
+    element.addEventListener('wheel', onWheel, { passive: false })
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [interactionMode])
 
   const handleMouseDown = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
     draggingRef.current = { startX: event.clientX, startY: event.clientY, baseX: transform.x, baseY: transform.y }
@@ -345,13 +371,28 @@ export function MapTab({ projectId, onOpenRef }: MapTabProps) {
       ) : (
         <div
           ref={containerRef}
-          className="relative h-[560px] w-full overflow-hidden rounded-lg border border-border bg-bg"
-          onWheel={handleWheel}
-          onMouseDown={handleMouseDown}
+          role="application"
+          aria-label="Record map. Use Ctrl or Cmd and scroll to zoom, or click the map to enable panning."
+          tabIndex={0}
+          className="group relative h-[560px] w-full overflow-hidden rounded-lg border border-border bg-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          style={{ touchAction: interactionMode ? 'none' : 'pan-y' }}
+          onMouseDown={(event) => {
+            setInteractionMode(true)
+            handleMouseDown(event)
+          }}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setInteractionMode(false)
+          }}
         >
+          <p
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto w-fit rounded-full border border-border bg-surface/90 px-3 py-1 text-nano text-text-muted opacity-0 transition-opacity duration-180 group-hover:opacity-100 group-focus-within:opacity-100"
+          >
+            {interactionMode ? 'Map active · Esc releases the scroll wheel' : MAP_WHEEL_HINT}
+          </p>
           {ambience !== 'off' && (
             <AmbientField variant="map" mask="none" className="opacity-80" />
           )}

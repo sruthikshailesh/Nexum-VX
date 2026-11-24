@@ -57,6 +57,9 @@
   --unknown-border: rgb(150 154 166 / 0.5);
 
   --scrim: rgb(12 13 16 / 0.72);
+  /* Scrollbars: a thumb that is always visible against the transparent track. */
+  --scrollbar-thumb: rgb(255 255 255 / 0.24);
+  --scrollbar-thumb-hover: rgb(255 255 255 / 0.38);
   --highlight: rgb(255 255 255 / 0.12);
   --glass: rgb(27 28 32 / 0.86);
   --glass-soft: rgb(27 28 32 / 0.55);

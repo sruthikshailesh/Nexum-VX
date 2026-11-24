@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useScrollLock } from '@/hooks/useScrollLock'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlayStack'
 import { cn } from '@/lib/utils'
 
@@ -38,6 +39,8 @@ export function Modal({
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
+
+  useScrollLock(open, 'modal')
 
   useEffect(() => {
     onCloseRef.current = onClose
@@ -91,15 +94,11 @@ export function Modal({
       }
     }
 
-    const previousOverflow = document.body.style.overflow
-
     document.addEventListener('keydown', handleKeyDown)
-    document.body.style.overflow = 'hidden'
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       popOverlay(overlayId)
-      document.body.style.overflow = previousOverflow
       previouslyFocused?.focus()
     }
   }, [open])

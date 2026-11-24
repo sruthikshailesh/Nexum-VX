@@ -341,3 +341,42 @@ unknown → partial → verified).
 - Edges are undirected links from the shared builder; dashed edges were declared with
 `blocked_by`. The project Overview preview is static (no pan, zoom or animation); its
 "Open map" button opens the interactive Map tab.
+
+## Scrolling
+
+One scroll model, one lock implementation.
+
+- **The document is the primary scroller.** `AppShell` is `min-h-[100dvh]` and `main`
+grows with its content: it has no `overflow` and no fixed height, so the window
+scrollbar scrolls every page. `main[data-scroll-root]` carries `tabindex="-1"` so Space,
+PageDown, End and the arrow keys keep scrolling after a click on the canvas. `html` sets
+`scroll-padding-top: 5rem` so anchor jumps clear the 64px sticky topbar.
+- **Local scrollers only.** The sidebar's middle section scrolls independently between a
+fixed 64px header and a fixed footer; the inbox list, table wrappers, code blocks, the
+document reader and an open drawer's body scroll inside their own box. No page wrapper
+(PageContainer, PageGrid, RightRail, hero, cards) clips content: decorative `overflow:
+hidden` is allowed only on a rounded card that contains no scrollable content.
+- **Flex and grid sizing.** Every `min-h-screen`/`100vh` in the shell became `100dvh`, and
+flex or grid children that contain a scroller carry `min-height: 0` and `min-width: 0`, so
+no container can grow past its parent and hide content.
+- **One scroll lock.** `src/lib/scrollLock.ts` plus `useScrollLock(open, label)`
+(`src/hooks/useScrollLock.ts`) is the only code allowed to write `overflow` on `html` or
+`body`. The first lock snapshots both elements' inline `overflow`, `position` and the
+body's `padding-right`, hides the viewport overflow and pads the body by the measured
+scrollbar width. The last release restores those exact values. Locks are reference
+counted, releasing twice is safe, the count never goes negative, every lock is released on
+unmount, and `AppShell` calls `resetScrollLocksIfOrphaned()` on each route change so an
+overlay closed by navigation, Back or an error cannot leave the page locked. Never assign
+`document.body.style.overflow` anywhere else.
+- **Decorations never capture input.** Grain, glow, aurora, glyph canvases (drift, hero,
+empty, map, ambient), the activity bar, sparkles and toasts are `pointer-events: none`;
+none listens for wheel or touch; closed drawers are unmounted, and the closed mobile
+sidebar is `inert` with `pointer-events: none`.
+- **The map does not swallow the wheel.** `shouldZoomOnWheel` (`src/lib/map/wheel.ts`)
+zooms only when Ctrl/Cmd is held, the map has focus, or the user clicked the map
+(interaction mode, released with Escape). Every other wheel event falls through to the
+page. Hovering shows "Hold Ctrl or Cmd and scroll to zoom"; touch panning starts only
+after the map is activated (`touch-action: pan-y` until then).
+- **Diagnostics.** In development, `window.__nexumScroll()` prints the lock count and
+owners, the computed overflow and position of `html` and `body`, every scrollable element,
+the element at the viewport centre and every fixed layer with its pointer-events value.

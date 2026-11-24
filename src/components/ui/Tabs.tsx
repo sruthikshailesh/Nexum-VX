@@ -50,7 +50,7 @@ export function Tabs({ items, value, onChange, className, 'aria-label': ariaLabe
       ref={listRef}
       role="tablist"
       aria-label={ariaLabel}
-      className={cn('relative flex items-center gap-1 border-b border-border', className)}
+      className={cn('relative flex items-center gap-1 overflow-x-auto border-b border-border', className)}
       onKeyDown={(event) => {
         if (event.key === 'ArrowRight') {
           event.preventDefault()

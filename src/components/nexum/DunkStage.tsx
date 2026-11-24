@@ -1,111 +1,166 @@
-import { cn } from '@/lib/utils'
+import { Component, Suspense, lazy, useState, type ReactNode } from 'react'
+import { Volume2, VolumeX } from 'lucide-react'
+import { RollingLoader } from '@/components/nexum/RollingLoader'
+import { isDunkSoundEnabled, primeDunkSound, setDunkSoundEnabled } from '@/lib/dunk/sound'
+import type { ShotPlan } from '@/lib/dunk/types'
+import type { DunkCard } from './DunkScene'
 
-export type DunkPhase = 'idle' | 'flying' | 'landed' | 'bounce'
+const DunkScene = lazy(() => import('./DunkScene'))
 
-interface DunkStageProps {
+export interface DunkStageProps {
   fileName: string | null
   recordCount: number
-  phase: DunkPhase
-  pop: string | null
   error: string | null
+  stack: DunkCard[]
+  shot: ShotPlan | null
+  waiting: boolean
+  crumpleMs: number
+  quick: boolean
+  progress: { imported: number; total: number; records: number }
   reducedMotion: boolean
+  onShotComplete: () => void
+  onShotError: (error: unknown) => void
 }
 
-/** Purely visual: the caller drives phases and timings. */
+interface BoundaryProps {
+  onError: (error: unknown) => void
+  children: ReactNode
+}
+
+class SceneBoundary extends Component<BoundaryProps, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true }
+  }
+
+  componentDidCatch(error: unknown): void {
+    console.error('[dunk] scene crashed', error)
+    this.props.onError(error)
+  }
+
+  render(): ReactNode {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+function SimpleList({ fileName, reducedMotion }: { fileName: string | null; reducedMotion: boolean }) {
+  if (!fileName) {
+    return null
+  }
+
+  return (
+    <ul aria-hidden className="absolute inset-0 flex flex-col justify-center gap-2 px-8">
+      {[0, 1, 2].map((row) => (
+        <li
+          key={row}
+          className="flex items-center gap-3 rounded-lg border border-border/60 bg-surface/50 px-3 py-2"
+          style={{
+            opacity: 1 - row * 0.28,
+            transform: reducedMotion ? undefined : `translateY(${row * -2}px)`,
+          }}
+        >
+          <span className="h-2 w-2 rounded-full bg-evidence-partial" />
+          <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-text-muted">
+            {row === 0 ? fileName : 'next file'}
+          </span>
+          <span className="text-gold-bright">◎</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function DunkStage({
   fileName,
   recordCount,
-  phase,
-  pop,
   error,
+  stack,
+  shot,
+  waiting,
+  crumpleMs,
+  quick,
+  progress,
   reducedMotion,
+  onShotComplete,
+  onShotError,
 }: DunkStageProps) {
+  const [sound, setSound] = useState(isDunkSoundEnabled)
+
+  const toggleSound = () => {
+    const next = !sound
+    setSound(next)
+    setDunkSoundEnabled(next)
+
+    if (next) {
+      primeDunkSound()
+    }
+  }
+
+  const announce = waiting
+    ? `Importing ${fileName ?? 'file'}.`
+    : progress.imported > 0
+      ? `Imported ${progress.imported} of ${progress.total} files, ${progress.records} records`
+      : ''
+
   return (
     <div className="space-y-2">
-      <div
-        aria-hidden
-        className="relative h-80 overflow-hidden rounded-xl border border-border bg-bg"
-      >
-        <div className="absolute inset-x-0 bottom-0 h-20 border-t border-border bg-surface" />
-        <div className="absolute left-1/2 top-1/2 h-24 w-px -translate-x-1/2 bg-border" />
+      <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-1.5">
+        <p className="font-mono text-[11px] text-text-muted">
+          Imported{' '}
+          <span className="font-semibold text-text">{progress.imported}</span> of{' '}
+          {progress.total} files,{' '}
+          <span className="font-semibold text-gold-bright">{progress.records}</span> records
+        </p>
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={sound}
+          aria-label={sound ? 'Mute dunk sound' : 'Enable dunk sound'}
+          className="rounded p-1 text-muted transition-colors hover:bg-surface-2 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+        </button>
+      </div>
 
-        <div className="absolute right-6 top-10 flex flex-col items-center">
-          <div className="relative h-16 w-24 rounded-md border border-border bg-surface-2">
-            <div className="absolute inset-x-4 bottom-2 h-8 rounded-sm border border-border" />
-          </div>
-          <div className="h-1.5 w-16 rounded-full bg-primary" />
-          <svg
-            viewBox="0 0 64 44"
-            className={cn(
-              'h-11 w-16 text-muted',
-              phase === 'landed' && 'animate-net-sway motion-reduce:animate-none',
-            )}
-            style={{ transformOrigin: 'top center' }}
-          >
-            <path
-              d="M2 0 L10 42 M14 0 L20 42 M26 0 L30 42 M38 0 L40 42 M50 0 L48 42 M62 0 L56 42 M2 0 L62 0 M6 14 L52 14 M9 28 L45 28"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-            />
-          </svg>
-        </div>
-
-        <div className="absolute bottom-6 left-6">
-          <div className="flex h-16 w-36 items-center justify-center rounded-xl border border-dashed border-border text-micro uppercase tracking-wider text-muted">
-            Import spot
-          </div>
-        </div>
-
-        {fileName && (
-          <div
-            className={cn(
-              'absolute left-[6%] top-[58%] z-sticky w-44 rounded-lg border-2 border-primary bg-primary p-2.5 text-bg shadow-lg',
-              phase === 'flying' && (reducedMotion ? 'animate-dunk-fade' : 'animate-dunk-flight'),
-              phase === 'bounce' && 'animate-dunk-bounce',
-            )}
-          >
-            <svg
-              viewBox="0 0 176 72"
-              preserveAspectRatio="none"
-              className="pointer-events-none absolute inset-0 h-full w-full text-primary opacity-70"
+      <div className="relative aspect-[8/3] min-h-[220px] w-full overflow-hidden rounded-xl border border-border bg-bg">
+        {reducedMotion ? (
+          <SimpleList fileName={fileName} reducedMotion />
+        ) : (
+          <SceneBoundary onError={onShotError}>
+            <Suspense
+              fallback={
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <RollingLoader label="preparing the court" />
+                </div>
+              }
             >
-              <path
-                d="M-20 36 A 90 44 0 0 1 196 36 M-20 36 A 90 44 0 0 0 196 36"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
+              <DunkScene
+                fileName={fileName}
+                recordCount={recordCount}
+                error={error}
+                stack={stack}
+                shot={shot}
+                waiting={waiting}
+                crumpleMs={crumpleMs}
+                quick={quick}
+                reducedMotion={reducedMotion}
+                onShotComplete={onShotComplete}
+                onRenderError={onShotError}
               />
-              <path
-                d="M64 -10 V82 M112 -10 V82"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1"
-              />
-            </svg>
-            <p className="relative truncate font-mono text-fine font-semibold">{fileName}</p>
-            <p className="relative text-micro opacity-80">
-              {recordCount} {recordCount === 1 ? 'record' : 'records'}
-            </p>
-            {error && (
-              <p className="relative mt-1 line-clamp-2 rounded bg-bg px-1.5 py-1 text-micro font-medium text-text">
-                {error}
-              </p>
-            )}
-          </div>
+            </Suspense>
+          </SceneBoundary>
         )}
 
-        {pop && (
-          <div className="absolute right-4 top-40 animate-pop-in rounded-full border border-primary-border bg-surface px-3 py-1 font-mono text-xs font-semibold text-primary">
-            {pop}
+        {waiting && (
+          <div className="absolute bottom-5 left-5 flex items-center gap-2 rounded-full border border-border bg-surface/90 px-3 py-1.5 backdrop-blur">
+            <RollingLoader className="text-[11px]" label="importing" />
           </div>
         )}
       </div>
 
-      <p role="status" className="sr-only">
-        {phase === 'flying' && fileName ? `Dunking ${fileName}` : null}
-        {phase === 'landed' && pop ? pop : null}
-        {phase === 'bounce' && fileName ? `${fileName} could not be imported` : null}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announce}
       </p>
     </div>
   )

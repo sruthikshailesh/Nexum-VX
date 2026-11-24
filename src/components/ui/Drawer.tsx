@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useScrollLock } from '@/hooks/useScrollLock'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlayStack'
 import { cn } from '@/lib/utils'
 
@@ -31,6 +32,8 @@ export function Drawer({
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
+
+  useScrollLock(open, 'drawer')
 
   useEffect(() => {
     onCloseRef.current = onClose
@@ -75,14 +78,11 @@ export function Drawer({
       }
     }
 
-    const previousOverflow = document.body.style.overflow
     document.addEventListener('keydown', handleKeyDown)
-    document.body.style.overflow = 'hidden'
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       popOverlay(overlayId)
-      document.body.style.overflow = previousOverflow
       previouslyFocused?.focus()
     }
   }, [open])

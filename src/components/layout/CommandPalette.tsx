@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useProjects } from '@/hooks/useProjects'
+import { useScrollLock } from '@/hooks/useScrollLock'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { getApiErrorMessage } from '@/lib/api/client'
 import { searchProjects, searchRecords, type SearchRecordResult } from '@/lib/api/search'
@@ -117,6 +118,8 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const loading = Boolean(trimmed) && !current
 
   const overlayRef = useRef<string | null>(null)
+
+  useScrollLock(true, 'command-palette')
 
   useEffect(() => {
     inputRef.current?.focus()

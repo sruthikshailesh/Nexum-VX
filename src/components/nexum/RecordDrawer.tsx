@@ -7,6 +7,7 @@ import { useWorkspace } from '@/hooks/useWorkspace'
 import { LinkedText } from '@/components/nexum/LinkedText'
 import { RecordChip } from '@/components/nexum/RecordChip'
 import { Spinner } from '@/components/ui/Spinner'
+import { useScrollLock } from '@/hooks/useScrollLock'
 import { formatDate } from '@/lib/format'
 import { addPin } from '@/lib/sidebar/pins'
 import { pushRecent } from '@/lib/sidebar/recents'
@@ -38,6 +39,7 @@ export function RecordDrawer({
 }: RecordDrawerProps) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  useScrollLock(open, 'record-drawer')
   const { user } = useAuth()
   const { workspace } = useWorkspace()
   const { toast } = useToast()
@@ -100,15 +102,11 @@ export function RecordDrawer({
       }
     }
 
-    const previousOverflow = document.body.style.overflow
-
     document.addEventListener('keydown', handleKeyDown)
-    document.body.style.overflow = 'hidden'
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       popOverlay(overlayId)
-      document.body.style.overflow = previousOverflow
       previouslyFocused?.focus()
     }
   }, [open, onClose])

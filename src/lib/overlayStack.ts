@@ -21,3 +21,8 @@ export function popOverlay(id: string): void {
 export function isTopOverlay(id: string): boolean {
   return stack.length > 0 && stack[stack.length - 1] === id
 }
+
+/** How many overlays are open right now. */
+export function overlayDepth(): number {
+  return stack.length
+}

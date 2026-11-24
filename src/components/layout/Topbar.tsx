@@ -94,10 +94,10 @@ export function Topbar({ onMenuClick, paletteOpen, setPaletteOpen }: TopbarProps
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="ml-auto flex h-9 w-full max-w-xs items-center gap-2 rounded-sm border border-border bg-glass-soft px-3 text-sm text-text-faint shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)] transition-colors duration-120 hover:border-primary-border hover:text-text-muted sm:max-w-sm"
+          className="ml-auto flex h-9 w-full min-w-0 max-w-xs items-center gap-2 rounded-sm border border-border bg-glass-soft px-3 text-sm text-text-faint shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)] transition-colors duration-120 hover:border-primary-border hover:text-text-muted sm:max-w-sm"
         >
           <Search aria-hidden className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate text-left">Search anything…</span>
+          <span className="min-w-0 flex-1 truncate text-left">Search anything…</span>
           <Kbd>⌘K</Kbd>
         </button>
 
